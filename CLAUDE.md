@@ -94,7 +94,7 @@ Pending decision (see plan): each key judgment may also carry `outcome: true|fal
 what happened and `true_probability` is shown as the evidence-justified target.
 
 **Data policy (decided 2026-12-12: retell real public incidents).** Realism is a top priority.
-- Each scenario is rebuilt from published reporting: real actor (or "unattributed" if reporting named none),
+- Only incidents from 2025 or 2026. Each scenario is rebuilt from published reporting: real actor (or "unattributed" if reporting named none),
   real malware, ATT&CK / ATLAS IDs and historical IOCs. Every real-sourced inject cites its source URL.
 - Ground truth = what published reporting concluded. Where reporting is uncertain or disagrees, say so and set
   target probabilities to match. Never invent an attribution the reporting does not support.
