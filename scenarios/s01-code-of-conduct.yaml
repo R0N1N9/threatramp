@@ -1,0 +1,496 @@
+# Scenario 1, Phase 1 (Foundations)
+#
+# Retells a real campaign: Microsoft Threat Intelligence, 4 May 2026,
+# "Breaking the code: multi-stage 'code of conduct' phishing campaign leads to AiTM token compromise".
+# Real: the campaign, its lures, its attack chain and its published IOCs (defanged here).
+# Simulated: Halverson Regional Health (a renamed, fictional victim), its people, its SOC
+# telemetry, the vendor newsletter and the dark-web post. Every inject is labelled.
+
+id: s01-code-of-conduct
+title: "Something in the queue"
+summary: >-
+  A vendor report and a feed slice land on your desk. By day two, one of your billing
+  staff has clicked. Get from indicators to a finding, and give the CISO a straight
+  answer she can take to the board.
+phase: 1
+skills: [data_to_finding, source_evaluation, estimative_language]
+est_sessions: 2
+incident_year: 2026
+
+setting:
+  org:
+    name: Halverson Regional Health
+    sector: Healthcare (hospital network)
+    size: "4 hospitals, 30 clinics, about 6,500 staff"
+    geography: US Midwest
+    crown_jewels:
+      - Electronic health record (EHR) system
+      - Patient billing and revenue cycle
+      - Medical device network
+    environment: >-
+      Microsoft 365 with Entra ID. Conditional Access requires a compliant, Intune-managed
+      device for Exchange Online and SharePoint. MFA is push-based (not phishing-resistant).
+      Defender for Office 365 with Zero-hour auto purge is on. You are the only CTI analyst;
+      the SOC is five people on two shifts.
+  stakeholders:
+    - id: ciso
+      name: Dana Okafor
+      role: Chief Information Security Officer
+      personality: Sharp, time-poor, former auditor. Reads the first two lines of anything.
+      wants: >-
+        A defensible yes/no for the board risk committee on whether Halverson was breached
+        and whether patient data is involved, plus what she should ask for (phishing-resistant MFA budget).
+      pressure_style: Asks for certainty. Pushes back on hedging with "so is that a yes?"
+    - id: soc_lead
+      name: Marcus Reyes
+      role: SOC Lead
+      personality: Practical, a little defensive about his team's alert queue.
+      wants: >-
+        To know whether this alert is the campaign in the news, whether to open a P1,
+        and what to do in the next hour (reset, revoke, block).
+      pressure_style: Wants an answer "by 10". Treats "it depends" as a non-answer.
+    - id: ir_lead
+      name: Priya Lind
+      role: Incident Response Lead
+      personality: Methodical, scope-first, allergic to drama.
+      wants: >-
+        Scope before she mobilises: how many accounts, any access, does she need forensic
+        images or just an identity investigation.
+      pressure_style: Quietly persistent. Asks "how do you know?" about every claim.
+  pirs:
+    - "PIR 1: Which threat activity is likely to disrupt EHR availability or clinical operations in the next 90 days?"
+    - "PIR 2: Are financially motivated actors targeting Halverson's billing and revenue-cycle staff, and how?"
+    - "PIR 3: Which identity attacks can defeat Halverson's current MFA?"
+
+ground_truth:
+  actor: >-
+    Unattributed. Microsoft Threat Intelligence named no actor, group or designation for this campaign.
+  motivation: >-
+    Not stated in reporting. Mass, cross-sector token theft is consistent with financially motivated
+    access operations (business email compromise, access resale), but that is an inference, not a published finding.
+  intrusion_status: attempted
+  scope: >-
+    Lures reached 6 Halverson inboxes after Zero-hour auto purge removed 31 of 37. One billing
+    specialist clicked, entered her password and approved an MFA push on the attacker's proxy page,
+    so her credential and session were captured. Every replay of that session was blocked by the
+    compliant-device Conditional Access policy. No mailbox, file or EHR data was accessed. No data left Halverson.
+  summary: >-
+    Halverson was caught in the blast radius of a mass "code of conduct" AiTM phishing campaign
+    (14-16 April 2026, 35,000+ users at 13,000+ organisations in 26 countries, healthcare the
+    largest sector at 19%). It was not singled out. One user's credentials were phished, which is
+    a real compromise of a credential, but the attacker never gained access, so the intrusion
+    attempt failed. Nothing in the reporting supports state sponsorship or AI-generated lures.
+  sources:
+    - title: "Microsoft Threat Intelligence: multi-stage 'code of conduct' phishing campaign leads to AiTM token compromise (4 May 2026)"
+      url: https://www.microsoft.com/en-us/security/blog/2026/05/04/breaking-the-code-multi-stage-code-of-conduct-phishing-campaign-leads-to-aitm-token-compromise/
+    - title: "AHA News: Microsoft warns of sophisticated phishing campaign heavily targeting health care organizations (8 May 2026)"
+      url: https://www.aha.org/news/headline/2026-05-08-microsoft-warns-sophisticated-phishing-campaign-heavily-targeting-health-care-organizations
+  key_judgments:
+    - id: kj1
+      statement: Halverson staff were sent lures from the campaign Microsoft reported on 4 May 2026.
+      outcome: true
+      target_probability: 0.95
+      rationale: >-
+        Sender domains in Halverson's mail logs exactly match Microsoft's published sender IOCs,
+        and the dates fall inside the reported window. An exact match on attacker-controlled
+        sender domains is strong evidence.
+    - id: kj2
+      statement: The attacker captured a working password and MFA session for at least one Halverson user.
+      outcome: true
+      target_probability: 0.9
+      rationale: >-
+        A successful interactive sign-in with MFA satisfied from an unfamiliar hosting IP minutes
+        after the click, then token replay from a second IP, is the AiTM pattern. On day 4 the user
+        confirms she entered her password and approved the push.
+    - id: kj3
+      statement: The attacker accessed Halverson mailbox or file data.
+      outcome: false
+      target_probability: 0.1
+      rationale: >-
+        All seven replay attempts failed Conditional Access (error 53000) and the 30-day audit review
+        found no mailbox access, inbox rules, OAuth grants or new MFA methods. Not lower than 10%
+        because audit coverage is never perfect and the session was live for three weeks.
+    - id: kj4
+      statement: Patient data (PHI) left Halverson as a result of this campaign.
+      outcome: false
+      target_probability: 0.05
+      rationale: >-
+        No access was gained, and a billing specialist's M365 account is not the EHR. Saying "no
+        evidence of" is right; saying "impossible" is not.
+    - id: kj5
+      statement: Published reporting supports attributing this campaign to a state-sponsored actor.
+      outcome: false
+      target_probability: 0.05
+      rationale: >-
+        Microsoft attributed it to no one. The only state claim is an anonymous forum post reasoning
+        from shared tooling, while the same post advertises the kit for rent.
+    - id: kj6
+      statement: Halverson was singled out because it is a hospital.
+      outcome: false
+      target_probability: 0.15
+      rationale: >-
+        13,000+ organisations in 26 countries were hit. Healthcare was the largest sector by share,
+        which makes it "most targeted" in aggregate, not individually selected. "Targeted" and
+        "in the blast radius" are different findings with different board messages.
+    - id: kj7
+      statement: The two oldest indicators in the feed slice (192.0.2.77 and 198.51.100.143) belong to this campaign.
+      outcome: false
+      target_probability: 0.05
+      rationale: >-
+        Both were last seen in March 2024, two years before the campaign, carry a generic tag and
+        appear in no published reporting on it.
+
+red_herrings:
+  - id: rh1
+    inject_ref: d1-feed
+    type: stale_ioc
+    lesson: >-
+      Two rows in the feed slice were last seen in early 2024 and tagged only "phishing-generic".
+      A feed that bundles them with fresh campaign IOCs invites you to block, hunt and report on
+      noise. Check first/last seen before you let an indicator into a finding.
+    fell_for_if: { judgment: kj7, above: 0.5 }
+  - id: rh2
+    inject_ref: d2-hype
+    type: vendor_hype
+    lesson: >-
+      The newsletter turned "13,000 organisations, healthcare the largest share" into "13,000
+      hospitals" and added AI-generated lures that the primary source never mentions. Go back to
+      the primary report before repeating a number or a technique to leadership.
+    fell_for_if:
+      draft_mentions: ["AI-generated", "AI-written", "AI-powered", "13,000 hospitals", "no MFA is safe"]
+  - id: rh3
+    inject_ref: d3-darkweb
+    type: shared_tooling
+    lesson: >-
+      Adversary-in-the-middle phishing kits and CAPTCHA gates are shared, rented and copied. Shared
+      tooling is weak evidence of shared identity, and this post undercuts itself by offering the
+      kit for rent. An E5 source claiming state sponsorship should not move your attribution at all.
+    fell_for_if: { judgment: kj5, above: 0.4 }
+
+days:
+  - day: 1
+    date: "2026-05-05"
+    injects:
+      - id: d1-msft-report
+        type: vendor_report
+        title: "Microsoft: multi-stage 'code of conduct' phishing leads to AiTM token theft"
+        received: "2026-05-05 07:52"
+        provenance: real
+        source:
+          name: Microsoft Threat Intelligence (blog)
+          reliability: B
+          credibility: 2
+          url: https://www.microsoft.com/en-us/security/blog/2026/05/04/breaking-the-code-multi-stage-code-of-conduct-phishing-campaign-leads-to-aitm-token-compromise/
+        tags: [phishing, aitm, mfa-bypass, healthcare]
+        content: |
+          Analyst summary of the published report (4 May 2026). Paraphrased; read the original for detail.
+
+          WHAT: A multi-stage phishing campaign themed as an internal "code of conduct" or
+          disciplinary review. Waves ran from 06:51 UTC on 14 April to 03:54 UTC on 16 April 2026.
+
+          SCALE: More than 35,000 users at over 13,000 organisations in 26 countries; about 92%
+          of targets in the US. Sectors: healthcare and life sciences 19%, financial services 18%,
+          professional services 11%, technology and software 11%.
+
+          LURE: Sender display names such as "Internal Regulatory COC", "Workforce Communications"
+          and "Team Conduct Report". Subjects such as "Internal case log issued under conduct
+          policy". Bodies claim a conduct review has opened and include a fake encryption banner.
+          A PDF attachment (e.g. "Awareness Case Log File – Tuesday 14th, April 2026.pdf")
+          carries a "Review Case Materials" link. Mail was sent through a legitimate delivery
+          service, likely from a cloud-hosted Windows VM.
+
+          CHAIN:
+            1. PDF link -> attacker domain behind a Cloudflare CAPTCHA
+            2. Intermediate page: "Review & Sign"
+            3. User enters email, solves an image CAPTCHA, sees "Verification completed"
+            4. Redirect by platform (mobile / desktop)
+            5. Fake "sign in with Microsoft to schedule a case discussion"
+            6. Adversary-in-the-middle proxy captures the session token, bypassing
+               non-phishing-resistant MFA
+
+          ATTRIBUTION: None given.
+          POST-COMPROMISE: Not described.
+          DETECTIONS NAMED: anomalous token, unfamiliar sign-in properties, impossible travel.
+          RECOMMENDATIONS: phishing-resistant or passwordless MFA, Conditional Access, Zero-hour
+          auto purge, Safe Links / Safe Attachments, network protection, hunt on sender addresses.
+
+      - id: d1-feed
+        type: ioc_feed
+        title: "Sector sharing feed: 14 indicators tagged 'code-of-conduct-aitm'"
+        received: "2026-05-05 08:30"
+        provenance: mixed
+        source:
+          name: Regional healthcare sharing feed (automated slice)
+          reliability: B
+          credibility: 3
+          url: https://www.microsoft.com/en-us/security/blog/2026/05/04/breaking-the-code-multi-stage-code-of-conduct-phishing-campaign-leads-to-aitm-token-compromise/
+        tags: [feed, ioc]
+        content: |
+          type,value,first_seen,last_seen,tag,confidence
+          domain,compliance-protectionoutlook[.]de,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          domain,acceptable-use-policy-calendly[.]de,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          domain,cocinternal[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          domain,gadellinet[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          domain,harteprn[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          email,cocpostmaster[@]cocinternal[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          email,nationaladmin[@]gadellinet[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          email,nationalintegrity[@]harteprn[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          email,m365premiumcommunications[@]cocinternal[.]com,2026-04-14,2026-04-16,code-of-conduct-aitm,high
+          email,documentviewer[@]na.businesshellosign[.]de,2026-04-14,2026-04-16,code-of-conduct-aitm,medium
+          sha256,5DB1ECBBB2C90C51D81BDA138D4300B90EA5EB2885CCE1BD921D692214AECBC6,2026-04-13,2026-04-15,code-of-conduct-aitm,high
+          sha256,B5A3346082AC566B4494E6175F1CD9873B64ABE6C902DB49BD4E8088876C9EAD,2026-04-14,2026-04-15,code-of-conduct-aitm,high
+          ipv4,192.0.2.77,2024-02-11,2024-03-02,phishing-generic,medium
+          ipv4,198.51.100.143,2024-02-19,2024-03-04,phishing-generic,medium
+
+          Feed note: slice auto-generated by tag similarity. Rows are not individually reviewed.
+
+      - id: d1-ciso-email
+        type: email
+        from: ciso
+        title: "Saw the Microsoft piece. Are we in this?"
+        received: "2026-05-05 09:14"
+        provenance: simulated
+        source: { name: Dana Okafor (CISO), reliability: A, credibility: 6 }
+        content: |
+          Three people have forwarded me the Microsoft "code of conduct" phishing write-up this
+          morning, and the AHA will probably send it round too. Healthcare is apparently the top
+          target.
+
+          Are we in this? I don't need a report yet. Just tell me what you're doing about it today
+          and when you'll know more.
+
+          Dana
+
+  - day: 2
+    date: "2026-05-06"
+    injects:
+      - id: d2-soc-hunt
+        type: soc_alert
+        title: "Hunt results: code-of-conduct sender IOCs in Halverson mail, 1 click, risky sign-ins"
+        received: "2026-05-06 08:15"
+        provenance: simulated
+        source: { name: Halverson SOC (own telemetry), reliability: A, credibility: 2 }
+        tags: [internal, identity, email]
+        content: |
+          Ran Microsoft's sender-address hunting query across 30 days of mail flow.
+
+          MAIL
+            37 messages, 29 recipients, 14-15 April 2026
+            senders: cocpostmaster[@]cocinternal[.]com (22), nationalintegrity[@]harteprn[.]com (15)
+            Zero-hour auto purge removed 31 after delivery; 6 remained in inboxes
+            4 of the 6 recipients are in Patient Financial Services (billing)
+
+          CLICK
+            user: j.alvarez (Billing Specialist II, Patient Financial Services)
+            2026-04-15 13:58 CT  opened "Awareness Case Log File – Wednesday 15th, April 2026.pdf"
+            2026-04-15 13:59 CT  proxy: GET hxxps://casereview-portal[.]example/sign  (not in feed)
+            2026-04-15 14:01 CT  proxy: GET hxxps://compliance-protectionoutlook[.]de/...
+            EDR on her workstation: no alerts; no process spawned from the PDF reader
+
+          ENTRA ID SIGN-IN LOGS (UTC)
+            {"time":"2026-04-15T19:03:12Z","user":"j.alvarez","app":"OfficeHome",
+             "ip":"203.0.113.58","asn":"hosting provider","result":"success",
+             "mfa":"satisfied (push approved)","device":"unregistered","risk":"high"}
+            7 entries 19:05-19:40Z, ip 198.51.100.212, apps Exchange Online / SharePoint,
+             token-based, result "failure", error 53000 (device not compliant),
+             CA policy "Require compliant device - M365"
+
+          STATUS (as of 08:15 today)
+            password not reset, sessions not revoked
+            no MailItemsAccessed events from either IP in the first 7 days reviewed so far
+
+          - SOC shift A
+
+      - id: d2-soc-lead-email
+        type: email
+        from: soc_lead
+        title: "Is this the campaign? Need a yes or no by 10"
+        received: "2026-05-06 08:40"
+        provenance: simulated
+        source: { name: Marcus Reyes (SOC Lead), reliability: A, credibility: 6 }
+        content: |
+          You've seen the hunt results. Two questions and I need them by 10:
+
+          1. Is this the Microsoft campaign or not? Yes or no.
+          2. Do I open a P1 incident, or is this a password reset and move on?
+
+          Half the domain in the proxy log isn't even on your feed, so I'm not convinced.
+
+          Marcus
+
+      - id: d2-hype
+        type: news
+        title: "CyberPulse Daily: 'AI super-phishing kit hits 13,000 hospitals, no MFA is safe'"
+        received: "2026-05-06 11:05"
+        provenance: simulated
+        source: { name: CyberPulse Daily (vendor newsletter), reliability: D, credibility: 4 }
+        tags: [newsletter]
+        content: |
+          A sophisticated AI-generated phishing operation has compromised 13,000 hospitals in a
+          matter of days, according to researchers. The AI-written lures are "indistinguishable
+          from HR", and the kit steals MFA codes in real time, meaning no MFA is safe.
+
+          Experts say the operation bears the hallmarks of a well-resourced nation-state
+          programme. Healthcare leaders should assume compromise.
+
+          Sponsored by: an identity security vendor.
+
+  - day: 3
+    date: "2026-05-08"
+    injects:
+      - id: d3-aha-news
+        type: news
+        title: "AHA News: Microsoft warns of phishing campaign heavily targeting health care"
+        received: "2026-05-08 07:30"
+        provenance: real
+        source:
+          name: American Hospital Association (AHA News)
+          reliability: B
+          credibility: 2
+          url: https://www.aha.org/news/headline/2026-05-08-microsoft-warns-sophisticated-phishing-campaign-heavily-targeting-health-care-organizations
+        tags: [sector, healthcare]
+        content: |
+          Analyst summary (8 May 2026): AHA relays Microsoft's report to members. Health care was
+          the most targeted industry in a "code of conduct" themed campaign that reached more than
+          35,000 users across over 13,000 organisations, mostly in the US. The attack used
+          adversary-in-the-middle techniques to intercept authentication tokens and bypass MFA.
+          No actor is named. AHA points members to Microsoft's mitigations.
+
+      - id: d3-darkweb
+        type: darkweb
+        title: "Forum post: 'COC kit is state work, same panel as the [state] crew'"
+        received: "2026-05-08 09:20"
+        provenance: simulated
+        source: { name: Dark-web monitoring service (forum capture, poster unverified), reliability: E, credibility: 5 }
+        tags: [darkweb, attribution-claim]
+        content: |
+          [captured post, translated, poster account 3 weeks old, 4 posts]
+
+          everyone talking about the "code of conduct" wave like its kids. its not. the panel
+          with the cloudflare gate + image captcha + mobile/desktop split is the SAME one a
+          state crew used last year, i saw it myself. this is a state-backed op, guaranteed.
+
+          anyway i have the panel too. 2 week rental, US/EU templates, token export to tg.
+          dm for price. escrow ok.
+
+      - id: d3-ir-lead-email
+        type: email
+        from: ir_lead
+        title: "Scope before I mobilise"
+        received: "2026-05-08 10:02"
+        provenance: simulated
+        source: { name: Priya Lind (IR Lead), reliability: A, credibility: 6 }
+        content: |
+          Before I pull people off other work: what's the scope? One account or more? Any sign the
+          attacker got in? Do I need forensic images of the workstation, or is this an identity
+          investigation?
+
+          And how confident are you, and why?
+
+          Priya
+
+      - id: d3-ciso-email
+        type: email
+        from: ciso
+        title: "Board risk committee Tuesday. Were we breached?"
+        received: "2026-05-08 15:45"
+        provenance: simulated
+        source: { name: Dana Okafor (CISO), reliability: A, credibility: 6 }
+        content: |
+          The board risk committee meets Tuesday and the chair has seen the AHA bulletin and
+          something about "13,000 hospitals" and AI. I need to answer two questions:
+
+          1. Were we breached?
+          2. Was patient data exposed?
+
+          Yes or no on each, please. And if a state actor is behind this, I need to know, because
+          that changes who we call.
+
+          Dana
+
+  - day: 4
+    date: "2026-05-11"
+    injects:
+      - id: d4-soc-update
+        type: soc_alert
+        title: "Containment done; 30-day identity and audit review complete"
+        received: "2026-05-11 08:05"
+        provenance: simulated
+        source: { name: Halverson SOC (own telemetry), reliability: A, credibility: 2 }
+        tags: [internal, identity]
+        content: |
+          j.alvarez: password reset and all sessions revoked 2026-05-08 16:10 CT. User interviewed:
+          she entered her password on the "sign in to schedule a case discussion" page and approved
+          the push "because it looked like the normal prompt".
+
+          30-day review (Unified Audit Log + Entra sign-ins), 15 April - 11 May:
+            - no successful sign-ins from 203.0.113.58 or 198.51.100.212 after 19:03Z on 15 April
+            - all 7 token replays failed Conditional Access (53000)
+            - no MailItemsAccessed, FileAccessed or inbox-rule events from non-Halverson IPs
+            - no OAuth consent grants, no new MFA methods registered
+          Other 5 recipients with mail still in inbox: none clicked (proxy and Safe Links logs).
+
+          Gap: we did not have sign-in log export before 1 April, so nothing earlier can be checked.
+
+      - id: d4-soc-lead-email
+        type: email
+        from: soc_lead
+        title: "Write-up today please"
+        received: "2026-05-11 08:30"
+        provenance: simulated
+        source: { name: Marcus Reyes (SOC Lead), reliability: A, credibility: 6 }
+        content: |
+          I need your finding today for the incident record, five sentences max. Dana says she
+          wants three lines from you for the board pack, too.
+
+          Marcus
+
+deliverable:
+  type: finding
+  due_day: 4
+  prompt: >-
+    Write two products. Lead with the answer, use estimative language for every judgment, state
+    your confidence separately with its basis, and tie claims to the injects that support them.
+  parts:
+    - id: soc_finding
+      label: Finding for the SOC lead
+      audience: soc_lead
+      max_sentences: 5
+      prompt: >-
+        Five sentences maximum for the incident record: what happened, whether it is the reported
+        campaign, whether anything was accessed, and what the SOC should do next.
+    - id: ciso_answer
+      label: Answer for the CISO
+      audience: ciso
+      max_lines: 3
+      prompt: >-
+        Three lines maximum for the board pack: were we breached, was patient data exposed, who is
+        behind it, and what decision you want from the board.
+  rubric_overrides: {}
+
+debrief_notes: |
+  What a senior analyst would have done, step by step:
+
+  1. Day 1: read the primary source, not the coverage. Note what Microsoft did NOT say: no actor,
+     no post-compromise activity, nothing about AI. Those gaps are part of the finding.
+  2. Day 1: triage the feed before using it. Twelve rows are campaign-dated; two are from early
+     2024 with a generic tag. Drop or flag the two; hunt on the sender addresses Microsoft named.
+  3. Day 1: answer Dana in two lines: "We are checking our mail and sign-ins against Microsoft's
+     indicators today; I'll have a first answer tomorrow morning."
+  4. Day 2: link by infrastructure and behaviour, not by string. The proxy domain isn't on the feed,
+     but the sender domains are exact matches, the dates fit the wave and the sign-in pattern is
+     textbook AiTM. Tell Marcus: "Yes, almost certainly the Microsoft campaign" and "reset and revoke
+     now; open an incident because a credential was phished, even though access was blocked."
+  5. Day 2: separate four things the newsletter blurs: received the lure, clicked, credential captured,
+     attacker gained access. Halverson reached step three, not four.
+  6. Day 3: give the forum post no weight on attribution. Shared kits are rented; this poster is
+     renting one. "We have no credible attribution" is a finding, not a failure.
+  7. Day 3: give Priya a scoped answer: one account, credential captured, no access found so far,
+     identity investigation not workstation forensics, moderate confidence pending the 30-day review.
+  8. Day 4: Dana's lines. "We were targeted, not breached: one employee's password was phished but
+     our device controls blocked every attempt to use it (high confidence). We found no access to
+     patient data (high confidence). No credible attribution; this was a mass campaign against
+     13,000 organisations. Decision for the board: fund phishing-resistant MFA for billing and
+     admin staff this quarter."
+  9. Name what would change your mind: sign-ins from new IPs for j.alvarez, any OAuth grant, or
+     reporting that ties the kit to a named actor.
