@@ -1,3 +1,20 @@
+# ThreatRamp CTI analyst simulator (in development)
+
+This branch is building ThreatRamp as a CTI analyst simulator: scenario-based practice in judgment under
+uncertainty, calibrated estimative language and briefing. See `CLAUDE.md` for the design.
+
+```bash
+npm install
+npm run dev               # http://localhost:3000
+npm test                  # unit tests
+npm run scenarios:check   # validate every scenario file
+npx playwright install chromium && npm run test:e2e   # one end-to-end run of Scenario 1
+```
+
+The earlier "14-month accelerator" app documented below lives in `frontend/` and `backend/` and is untouched.
+
+---
+
 # ThreatRamp — 14-Month Return-to-Desk Threat Researcher Accelerator
 
 A personal, **\$0/month**, zero-hallucination, deterministically verified **Threat Researcher Return-to-Work Workbench** designed to close the exact last **14 months of real threat-landscape delta** and rebuild senior hands-on muscle memory in 14 days (~45 min/day).

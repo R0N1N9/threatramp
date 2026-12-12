@@ -56,42 +56,18 @@ rubric, red herrings, "what a senior would have done") → Progress (skills, gat
 
 ## Scenario schema (contract; Zod in `src/engine/scenario-schema.ts` is authoritative)
 
-```yaml
-id: s01-copper-lantern
-title: "Something in the queue"
-phase: 1            # 1 Foundations, 2 Build, 3 Judge, 4 Lead
-skills: [data_to_finding, source_evaluation]
-est_sessions: 2
-setting:
-  org: { name, sector, size, crown_jewels: [], geography }
-  stakeholders:
-    - { id: ciso, name, role, personality, wants, pressure_style }
-ground_truth:        # hidden from the player until debrief
-  actor: ...
-  motivation: ...
-  intrusion_status: attempted | successful | not_targeted
-  scope: ...
-  key_judgments:
-    - { id: kj1, statement, true_probability: 0.85 }
-red_herrings:
-  - { id: rh1, inject_ref, type: stale_ioc | shared_tooling | false_flag | vendor_hype, lesson }
-days:
-  - day: 1
-    injects:
-      - id, type: vendor_report | ioc_feed | soc_alert | darkweb | email | news
-        source: { name, reliability: B, credibility: 3 }   # Admiralty scale A–F / 1–6
-        content: |
-          ...
-        tags: []
-deliverable:
-  type: finding | assessment | pir_set | exec_brief
-  prompt: ...
-  rubric_overrides: {}
-debrief_notes: "What a senior analyst would have done, step by step."
-```
+Authoring guide: `scenarios/README.md`. Key fields beyond the original brief:
 
-Pending decision (see plan): each key judgment may also carry `outcome: true|false` so Brier is scored against
-what happened and `true_probability` is shown as the evidence-justified target.
+- `incident_year` (2025 or 2026), `summary`.
+- `ground_truth.key_judgments[]`: `{ id, statement, outcome: true|false, target_probability, rationale }`.
+  Brier is scored against `outcome`; `target_probability` is what the evidence justified (decided 2026-12-12).
+- `ground_truth.sources[]`: published reporting the truth rests on.
+- `red_herrings[].fell_for_if`: `{ judgment, above|below }` or `{ draft_mentions: [...] }` (deterministic, no LLM).
+- Injects: `title`, `received`, `provenance: real|simulated|mixed`, `from` (stakeholder id for emails),
+  `source: { name, reliability A-F, credibility 1-6, url }` (url required unless simulated).
+- `days[].date` (sim calendar date). `deliverable.due_day` and `deliverable.parts[]`
+  (`{ id, label, audience, prompt, max_sentences|max_lines }`).
+- Inject content must never contain a live `http(s)://` URL; defang IOCs.
 
 **Data policy (decided 2026-12-12: retell real public incidents).** Realism is a top priority.
 - Only incidents from 2025 or 2026. Each scenario is rebuilt from published reporting: real actor (or "unattributed" if reporting named none),
