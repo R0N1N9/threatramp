@@ -18,3 +18,15 @@ frontend/npm-debug.log*
 .vscode/
 .idea/
 *.swp
+
+# ThreatRamp simulator (root app)
+/node_modules/
+/.next/
+/next-env.d.ts
+/data/*.db
+/data/*.db-*
+.env
+.env.local
+/test-results/
+/playwright-report/
+*.tsbuildinfo
