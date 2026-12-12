@@ -1,0 +1,79 @@
+{
+  "overall_passed": true,
+  "window_start_utc": "2025-01-01",
+  "window_end_utc": "2026-03-01",
+  "generated_at_utc": "2026-12-12T01:52:56Z",
+  "counts": {
+    "timeline_events": 33,
+    "sigma_labs": 6,
+    "yara_labs": 6,
+    "pivot_labs": 8,
+    "triage_drills": 6,
+    "fsrs_cards": 64
+  },
+  "gates": [
+    {
+      "gate": "Gate 1: Historical Date-Window & Canonical ID Gate",
+      "passed": true,
+      "checked_count": 33,
+      "failure_count": 0,
+      "errors": []
+    },
+    {
+      "gate": "Gate 2: Lab Solvability & Non-Triviality Gate",
+      "passed": true,
+      "checked_count": 12,
+      "failure_count": 0,
+      "errors": []
+    },
+    {
+      "gate": "Gate 3: Pivot-Lab Ground-Truth Gate",
+      "passed": true,
+      "checked_count": 8,
+      "failure_count": 0,
+      "errors": []
+    },
+    {
+      "gate": "Gate 4: Provenance Gate",
+      "passed": true,
+      "checked_count": 97,
+      "failure_count": 0,
+      "errors": []
+    }
+  ],
+  "triage_eval": {
+    "passed": true,
+    "drill_count": 6,
+    "total_items": 36,
+    "errors": []
+  },
+  "fsrs_eval": {
+    "passed": true,
+    "checks": 5,
+    "errors": [],
+    "sample_trajectory": [
+      {
+        "rep": 1,
+        "stability": 3.1262,
+        "days": 3
+      },
+      {
+        "rep": 2,
+        "stability": 11.3884,
+        "days": 11
+      },
+      {
+        "rep": 3,
+        "stability": 36.1862,
+        "days": 36
+      },
+      {
+        "rep": 4,
+        "rating": "Again",
+        "stability": 4.066,
+        "days": 1
+      }
+    ]
+  },
+  "coverage_errors": []
+}
