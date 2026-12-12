@@ -1,0 +1,71 @@
+/**
+ * Database tables (SQLite via Drizzle).
+ *
+ * Two ideas drive this design:
+ * 1. Autosave: every action writes immediately, so closing the tab never loses work.
+ * 2. An append-only event log per run. Analysts are judged on their reasoning over
+ *    time, not only on the final product, so the debrief replays this log as a
+ *    timeline of what you saw, flagged and concluded, and when.
+ */
+import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+const now = () => new Date().toISOString();
+
+export const runs = sqliteTable("runs", {
+  id: text("id").primaryKey(),
+  scenarioId: text("scenario_id").notNull(),
+  status: text("status", { enum: ["active", "submitted"] }).notNull().default("active"),
+  currentDay: integer("current_day").notNull().default(1),
+  /** Where you left off, so Continue drops you back in place. */
+  activeTab: text("active_tab").notNull().default("notebook"),
+  selectedInjectId: text("selected_inject_id"),
+  createdAt: text("created_at").notNull().$defaultFn(now),
+  updatedAt: text("updated_at").notNull().$defaultFn(now),
+  submittedAt: text("submitted_at"),
+});
+
+export const events = sqliteTable("events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  runId: text("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
+  simDay: integer("sim_day").notNull(),
+  type: text("type").notNull(),
+  /** JSON payload, shape depends on type. */
+  payload: text("payload").notNull().default("{}"),
+  createdAt: text("created_at").notNull().$defaultFn(now),
+});
+
+export const injectState = sqliteTable(
+  "inject_state",
+  {
+    runId: text("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
+    injectId: text("inject_id").notNull(),
+    read: integer("read", { mode: "boolean" }).notNull().default(false),
+    flagged: integer("flagged", { mode: "boolean" }).notNull().default(false),
+    flagNote: text("flag_note").notNull().default(""),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.injectId] })],
+);
+
+/** Free text the analyst writes: notebook, each deliverable part, each stakeholder reply. */
+export const documents = sqliteTable(
+  "documents",
+  {
+    runId: text("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
+    /** "notebook" | "part:<partId>" | "reply:<stakeholderId>" */
+    key: text("key").notNull(),
+    content: text("content").notNull().default(""),
+    updatedAt: text("updated_at").notNull().$defaultFn(now),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.key] })],
+);
+
+export const judgments = sqliteTable(
+  "judgments",
+  {
+    runId: text("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
+    judgmentId: text("judgment_id").notNull(),
+    probability: real("probability").notNull(),
+    updatedAt: text("updated_at").notNull().$defaultFn(now),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.judgmentId] })],
+);
