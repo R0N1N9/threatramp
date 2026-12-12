@@ -36,10 +36,11 @@ export function parseScenario(yamlText: string, file = "<inline>"): LoadResult {
 }
 
 export function loadAllScenarioFiles(dir = SCENARIO_DIR): LoadResult[] {
-  return readdirSync(dir)
+  // Local-only app: scenarios are read at runtime so new YAML files appear without a rebuild.
+  return readdirSync(/*turbopackIgnore: true*/ dir)
     .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
     .sort()
-    .map((f) => parseScenario(readFileSync(path.join(dir, f), "utf8"), f));
+    .map((f) => parseScenario(readFileSync(path.join(/*turbopackIgnore: true*/ dir, f), "utf8"), f));
 }
 
 let cache: Map<string, Scenario> | null = null;
