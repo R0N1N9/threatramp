@@ -4,6 +4,8 @@ import { getScenario } from "@/engine/load-scenarios";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StartButton } from "@/components/start-button";
+import { nextLesson, allProgress } from "@/server/academy";
+import { TIERS } from "@/engine/lesson-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ function ago(iso: string) {
 }
 
 export default async function Home() {
-  const [active, runs] = await Promise.all([latestActiveRun(), listRuns()]);
+  const [active, runs, lesson, progress] = await Promise.all([latestActiveRun(), listRuns(), nextLesson(), allProgress()]);
   const first = scenarioList()[0];
   const activeScenario = active ? getScenario(active.scenarioId) : undefined;
   const done = runs.filter((r) => r.status === "submitted");
@@ -54,6 +56,18 @@ export default async function Home() {
         )}
       </section>
 
+      {/* Learn, then practise: the next Academy lesson sits right under Continue. */}
+      {lesson && (
+        <section aria-labelledby="lesson-h" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-panel p-5">
+          <div>
+            <h2 id="lesson-h" className="text-sm font-medium text-muted">Next Academy lesson · Tier {lesson.tier}: {TIERS[lesson.tier].name}</h2>
+            <p className="mt-1 font-semibold">{lesson.title}</p>
+            <p className="mt-1 max-w-xl text-sm text-muted">{lesson.summary} ({lesson.minutes} min)</p>
+          </div>
+          <Button asChild><Link href={`/academy/${lesson.id}`}>{progress.has(lesson.id) ? "Resume lesson" : "Start lesson"}</Link></Button>
+        </section>
+      )}
+
       <section aria-labelledby="recent-h">
         <h2 id="recent-h" className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Recent debriefs</h2>
         {done.length === 0 ? (
@@ -77,8 +91,8 @@ export default async function Home() {
       </section>
 
       <p className="text-xs text-muted">
-        Progress tracking (skill radar, calibration across scenarios and phase gates) arrives in Milestone 4.
-        Current phase: {PHASES[1]}. <Badge>Milestone 1</Badge>
+        The career map (junior to principal), calibration across scenarios and phase gates arrive in Milestone 5.
+        Current phase: {PHASES[1]}. <Badge>Milestone 2</Badge>
       </p>
     </div>
   );

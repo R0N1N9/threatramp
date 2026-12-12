@@ -7,7 +7,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getScenario } from "@/engine/load-scenarios";
+import { getLessons, getScenario } from "@/engine/load-scenarios";
+import { saveProgress } from "./academy";
 import { canEndDay, canSubmit } from "@/engine/sim-clock";
 import {
   createRun, getRun, getWorkspace, lastEvent, logEvent, putSetting, touchRun, updateEventPayload,
@@ -137,4 +138,25 @@ export async function submitRun(runId: string): Promise<SubmitResult> {
   await touchRun(runId, { status: "submitted", submittedAt: at });
   revalidatePath("/");
   return { ok: true };
+}
+
+/* ------------------------------- Academy -------------------------------- */
+
+export async function saveLessonProgress(
+  lessonId: string,
+  p: { section: number; answers: Record<string, unknown>; correct: number; total: number; completed: boolean },
+) {
+  if (!getLessons().some((l) => l.id === lessonId)) throw new Error("Unknown lesson");
+  const v = z
+    .object({
+      section: z.number().int().min(0),
+      answers: z.record(z.string(), z.unknown()),
+      correct: z.number().int().min(0),
+      total: z.number().int().min(0),
+      completed: z.boolean(),
+    })
+    .parse(p);
+  if (JSON.stringify(v.answers).length > 20_000) throw new Error("Answers too large");
+  await saveProgress(lessonId, v);
+  if (v.completed) revalidatePath("/academy");
 }
