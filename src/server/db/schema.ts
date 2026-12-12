@@ -102,3 +102,13 @@ export const lessonProgress = sqliteTable("lesson_progress", {
   updatedAt: text("updated_at").notNull().$defaultFn(now),
   completedAt: text("completed_at"),
 });
+
+/**
+ * Evidence board and ACH matrix for a run: one JSON document validated by the Analysis
+ * schema in src/engine/ach.ts. Kept whole because the matrix is edited and scored as a unit.
+ */
+export const analyses = sqliteTable("analyses", {
+  runId: text("run_id").primaryKey().references(() => runs.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  updatedAt: text("updated_at").notNull().$defaultFn(now),
+});

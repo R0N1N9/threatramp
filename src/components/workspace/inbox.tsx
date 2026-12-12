@@ -12,11 +12,12 @@ type Inject = Workspace["injects"][number];
 const TYPE_TAG: Record<string, { code: string; tone: Tone }> = {
   vendor_report: { code: "RPT", tone: "blue" }, ioc_feed: { code: "IOC", tone: "green" }, soc_alert: { code: "SOC", tone: "red" },
   darkweb: { code: "DRK", tone: "purple" }, email: { code: "MAIL", tone: "yellow" }, news: { code: "NEWS", tone: "muted" },
+  advisory: { code: "GOV", tone: "accent" },
 };
 
 const TYPE_LABEL: Record<string, string> = {
   vendor_report: "Vendor report", ioc_feed: "IOC feed", soc_alert: "SOC alert",
-  darkweb: "Dark web", email: "Email", news: "News",
+  darkweb: "Dark web", email: "Email", news: "News", advisory: "Gov advisory",
 };
 
 export function Inbox({ injects, dates, selected, onSelect, currentDay }: {

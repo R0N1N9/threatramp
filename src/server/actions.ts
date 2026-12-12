@@ -9,9 +9,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getLessons, getScenario } from "@/engine/load-scenarios";
 import { saveProgress } from "./academy";
-import { canEndDay, canSubmit } from "@/engine/sim-clock";
+import { canEndDay, canSubmit, visibleInjects } from "@/engine/sim-clock";
+import { Analysis, scoreHypotheses } from "@/engine/ach";
 import {
-  THEMES,
+  THEMES, putAnalysis,
   createRun, getRun, getWorkspace, lastEvent, logEvent, putSetting, touchRun, updateEventPayload,
   upsertDocument, upsertInjectState, upsertJudgment,
 } from "./runs";
@@ -66,6 +67,35 @@ export async function saveDocument(runId: string, key: string, content: string, 
   }
 }
 
+/**
+ * Save the evidence board and ACH matrix. Validated whole; references must point at
+ * injects the player can actually see today (no pinning tomorrow's news).
+ */
+export async function saveAnalysis(runId: string, data: unknown) {
+  const { run, scenario } = await activeRun(runId);
+  const a = Analysis.parse(data);
+  const visible = new Set(visibleInjects(scenario, run.currentDay).map((i) => i.id));
+  for (const e of a.evidence) if (e.inject && !visible.has(e.inject)) throw new Error("Unknown inject");
+  const hIds = new Set(a.hypotheses.map((h) => h.id));
+  const eIds = new Set(a.evidence.map((e) => e.id));
+  for (const [eId, row] of Object.entries(a.cells)) {
+    if (!eIds.has(eId)) delete a.cells[eId];
+    else for (const h of Object.keys(row)) if (!hIds.has(h)) delete row[h];
+  }
+  await putAnalysis(runId, a);
+  await touchRun(runId);
+
+  // One coalesced event per burst of edits, like document autosave, so the timeline stays readable.
+  const lead = scoreHypotheses(a)[0];
+  const payload = { evidence: a.evidence.length, hypotheses: a.hypotheses.length, leading: lead && lead.rated > 0 ? lead.label : null };
+  const prev = await lastEvent(runId, "analysis_saved");
+  if (prev && Date.now() - Date.parse(prev.createdAt) < 2 * 60_000 && prev.simDay === run.currentDay) {
+    await updateEventPayload(prev.id, payload);
+  } else {
+    await logEvent(runId, run.currentDay, "analysis_saved", payload);
+  }
+}
+
 const JudgmentInput = z.object({
   probability: z.number().min(0).max(1),
   confidence: z.enum(["low", "moderate", "high"]).nullable(),
@@ -112,7 +142,7 @@ export async function updateTheme(theme: string) {
 
 export async function setActiveTab(runId: string, tab: string) {
   await activeRun(runId);
-  await touchRun(runId, { activeTab: z.enum(["notebook", "draft", "submit"]).parse(tab) });
+  await touchRun(runId, { activeTab: z.enum(["notebook", "analysis", "draft", "submit"]).parse(tab) });
 }
 
 /** Advance sim time. The only way the clock moves. */

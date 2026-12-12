@@ -9,6 +9,7 @@
  * want to vary (deliverable parts, how a red herring is "fallen for") is data here.
  */
 import { z } from "zod";
+import { Rating } from "./ach";
 
 /* ----------------------------- Source grading ----------------------------- */
 
@@ -131,6 +132,7 @@ export const InjectType = z.enum([
   "darkweb",
   "email",
   "news",
+  "advisory",
 ]);
 
 export const Inject = z.object({
@@ -181,7 +183,7 @@ export const Deliverable = z.object({
  * Coach-mode scaffolding. Hidden in Assessment mode. Hints are Socratic: each one
  * is a question that points at the gap, never the answer. Listed from gentle to pointed.
  */
-export const TourEvent = z.enum(["inject_opened", "inject_flagged", "day_ended", "tab_opened", "document_saved", "judgment_set", "next"]);
+export const TourEvent = z.enum(["inject_opened", "inject_flagged", "inject_pinned", "analysis_changed", "day_ended", "tab_opened", "document_saved", "judgment_set", "next"]);
 
 export const TourStep = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -201,6 +203,23 @@ export const Coach = z.object({
   part_hints: z.record(z.string(), z.array(z.string().min(5)).min(1)).default({}),
   /** One worked example per part: a model sentence the player can study (Coach mode). */
   worked_examples: z.record(z.string(), z.string()).default({}),
+});
+
+/* -------------------------------- Analysis -------------------------------- */
+
+/**
+ * Optional ACH set-up. The question and starting hypotheses are shown to the player; the
+ * reference matrix and the answer stay server-side until the debrief.
+ */
+export const ScenarioAnalysis = z.object({
+  question: z.string(),
+  hypotheses: z.array(z.object({ id: z.string().regex(/^h\d+$/), label: z.string(), description: z.string() })).min(2).max(6),
+  /** The hypothesis published reporting supports (ground truth). */
+  answer: z.string(),
+  /** A senior's reading of the key evidence: inject x hypothesis ratings with a one-line reason. */
+  reference: z
+    .array(z.object({ inject: z.string(), ratings: z.record(z.string(), Rating), note: z.string() }))
+    .default([]),
 });
 
 /* -------------------------------- Scenario -------------------------------- */
@@ -231,6 +250,7 @@ export const ScenarioSchema = z
     days: z.array(Day).min(1),
     deliverable: Deliverable,
     debrief_notes: z.string(),
+    analysis: ScenarioAnalysis.optional(),
     coach: Coach.default({ walkthrough: [], inject_hints: {}, part_hints: {}, worked_examples: {} }),
   })
   .superRefine((s, ctx) => {
@@ -291,6 +311,18 @@ export const ScenarioSchema = z
         ctx.addIssue({ code: "custom", path: ["coach", "walkthrough", i, "advance_on", "inject"], message: `unknown inject "${st.advance_on.inject}"` });
       }
     });
+
+    if (s.analysis) {
+      const hIds = new Set(s.analysis.hypotheses.map((h) => h.id));
+      if (hIds.size !== s.analysis.hypotheses.length) ctx.addIssue({ code: "custom", path: ["analysis", "hypotheses"], message: "duplicate hypothesis id" });
+      if (!hIds.has(s.analysis.answer)) ctx.addIssue({ code: "custom", path: ["analysis", "answer"], message: `unknown hypothesis "${s.analysis.answer}"` });
+      s.analysis.reference.forEach((r, i) => {
+        if (!injectIds.has(r.inject)) ctx.addIssue({ code: "custom", path: ["analysis", "reference", i, "inject"], message: `unknown inject "${r.inject}"` });
+        for (const h of Object.keys(r.ratings)) {
+          if (!hIds.has(h)) ctx.addIssue({ code: "custom", path: ["analysis", "reference", i, "ratings", h], message: `unknown hypothesis "${h}"` });
+        }
+      });
+    }
 
     // Data policy: IOCs are stored defanged so nothing is clickable in the repo or exports.
     // Citations belong in source.url, never in the inject body.

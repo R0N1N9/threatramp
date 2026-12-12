@@ -109,12 +109,18 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
           </table>
         </div>
         <p className="text-xs text-muted">
-          Calibration compares you with what the evidence supported, not with the outcome. A cross-scenario calibration chart arrives in Milestone 4.
+          Calibration compares you with what the evidence supported, not with the outcome. A cross-scenario calibration chart arrives in Milestone 5.
         </p>
       </section>
       </Reveal>
 
-      <Reveal delay={0.44999999999999996}>
+      {d.ach && (
+        <Reveal delay={0.45}>
+          <AchReport ach={d.ach} />
+        </Reveal>
+      )}
+
+      <Reveal delay={0.45}>
       <section aria-labelledby="rh-h" className="space-y-3">
         <h2 id="rh-h" className="text-lg font-semibold">Red-herring report</h2>
         <ul className="space-y-3">
@@ -137,7 +143,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
       </section>
       </Reveal>
 
-      <Reveal delay={0.44999999999999996}>
+      <Reveal delay={0.45}>
       <section aria-labelledby="prod-h" className="space-y-3">
         <h2 id="prod-h" className="text-lg font-semibold">Your products</h2>
         {d.parts.map((p) => (
@@ -147,18 +153,18 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
             <p className="mt-2 whitespace-pre-wrap text-sm">{p.text}</p>
           </div>
         ))}
-        <p className="text-xs text-muted">Rubric grading by a senior-reviewer model, with quoted sentences and rewrites, arrives in Milestone 3.</p>
+        <p className="text-xs text-muted">Rubric grading by a senior-reviewer model, with quoted sentences and rewrites, arrives in Milestone 4.</p>
       </section>
       </Reveal>
 
-      <Reveal delay={0.44999999999999996}>
+      <Reveal delay={0.45}>
       <section aria-labelledby="senior-h" className="space-y-3 rounded-lg border border-border bg-panel p-5">
         <h2 id="senior-h" className="text-lg font-semibold">What a senior analyst would have done</h2>
         <div className="whitespace-pre-wrap text-sm leading-relaxed">{d.scenario.debrief_notes}</div>
       </section>
       </Reveal>
 
-      <Reveal delay={0.44999999999999996}>
+      <Reveal delay={0.45}>
       <section aria-labelledby="tl-h" className="space-y-3">
         <h2 id="tl-h" className="text-lg font-semibold">Your reasoning timeline</h2>
         {[...new Set(d.timeline.map((t) => t.simDay))].map((day) => (
@@ -174,7 +180,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
       </section>
       </Reveal>
 
-      <Reveal delay={0.44999999999999996}>
+      <Reveal delay={0.45}>
       <section aria-labelledby="prov-h" className="space-y-3">
         <h2 id="prov-h" className="text-lg font-semibold">What was real</h2>
         <p className="text-sm text-muted">This scenario retells a real campaign. The victim and its internal traffic are simulated.</p>
@@ -208,5 +214,55 @@ function Stat({ label, value, note }: { label: string; value: React.ReactNode; n
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       <p className="mt-1 text-xs text-muted">{note}</p>
     </div>
+  );
+}
+
+/** ACH: did your matrix point where the reporting does, and did you read the key evidence the way a senior would? */
+function AchReport({ ach }: { ach: NonNullable<Awaited<ReturnType<typeof getDebrief>>>["ach"] & object }) {
+  const matched = ach.leader && ach.answer && ach.analysis.hypotheses.find((h) => h.id === ach.leader?.id)?.id === ach.answer.id;
+  const compared = ach.comparison.reduce((n, c) => n + c.compared, 0);
+  const agreed = ach.comparison.reduce((n, c) => n + c.agreed, 0);
+  return (
+    <section aria-labelledby="ach-h" className="space-y-3 border border-border bg-panel p-5">
+      <h2 id="ach-h" className="text-lg font-semibold">Analysis of competing hypotheses</h2>
+      {ach.question && <p className="text-sm text-muted">{ach.question}</p>}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="border border-border p-3">
+          <p className="eyebrow">Your matrix pointed to</p>
+          <p className="mt-1 font-medium">{ach.leader ? ach.leader.label : "Nothing rated"}</p>
+        </div>
+        <div className="border border-border p-3">
+          <p className="eyebrow">Reporting supports</p>
+          <p className="mt-1 font-medium">{ach.answer?.label ?? "n/a"}</p>
+        </div>
+        <div className="border border-border p-3">
+          <p className="eyebrow">Readings matching a senior&apos;s</p>
+          <p className="mt-1 font-medium tabular-nums">{compared ? `${agreed} of ${compared}` : "No key evidence rated"}</p>
+        </div>
+      </div>
+      {ach.answer && (
+        <p className={matched ? "text-sm text-good" : "text-sm text-bad"}>
+          {matched
+            ? "Your least-inconsistent hypothesis is the one reporting supports."
+            : ach.leader
+              ? "Your matrix led somewhere else. Look below for the evidence you read differently or never pinned."
+              : "You didn't rate the matrix, so it couldn't help you choose."}
+        </p>
+      )}
+      {ach.comparison.length > 0 && (
+        <ul className="space-y-2">
+          {ach.comparison.map((c) => (
+            <li key={c.inject} className="border-l-2 border-border pl-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{c.title}</span>
+                {c.diagnostic && <Badge tone="accent">diagnostic</Badge>}
+                {!c.onBoard ? <Badge tone="warn">not on your board</Badge> : c.compared > 0 && <Badge tone={c.agreed === c.compared ? "good" : "warn"}>{c.agreed}/{c.compared} readings match</Badge>}
+              </div>
+              <p className="mt-1 text-muted">{c.note}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

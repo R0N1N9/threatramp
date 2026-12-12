@@ -11,8 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  endDay, logHint, openInject, saveDocument, setActiveTab, setFlag, setJudgment, setTourStep, submitRun,
+  endDay, logHint, openInject, saveAnalysis, saveDocument, setActiveTab, setFlag, setJudgment, setTourStep, submitRun,
 } from "@/server/actions";
+import { type Analysis, type Weight, nextId } from "@/engine/ach";
+import { AnalysisPanel } from "./analysis";
 import type { Workspace as WorkspaceData } from "@/server/runs";
 import { Inbox } from "./inbox";
 import { BriefView, InjectReader } from "./reader";
@@ -52,6 +54,8 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, startEnding] = useTransition();
   const judgeTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const [analysis, setAnalysis] = useState<Analysis>(initial.analysis);
+  const analysisTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const day = initial.run.currentDay;
   const date = s.dates.find((d) => d.day === day)?.date;
@@ -82,6 +86,23 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
     notify("judgment_set");
   };
   const hint = (label: string) => void logHint(runId, label);
+  const changeAnalysis = (next: Analysis) => {
+    setAnalysis(next);
+    // Typing in a cell or a label fires often; save once the edits settle.
+    clearTimeout(analysisTimer.current);
+    analysisTimer.current = setTimeout(() => void saveAnalysis(runId, next), 400);
+    notify("analysis_changed");
+  };
+  // Admiralty reliability suggests a starting weight; the analyst can change it.
+  const WEIGHT_FOR: Record<string, Weight> = { A: "high", B: "high", C: "medium", D: "low", E: "low", F: "low" };
+  const pin = () => {
+    if (!current || analysis.evidence.some((e) => e.inject === current.id)) return;
+    changeAnalysis({
+      ...analysis,
+      evidence: [...analysis.evidence, { id: nextId("e", analysis.evidence), inject: current.id, text: current.title.slice(0, 400), weight: WEIGHT_FOR[current.source.reliability] ?? "medium", tags: [] }],
+    });
+    notify("inject_pinned", { inject: current.id });
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -129,6 +150,7 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
           <section aria-label="Reader" data-tour="reader" className="min-h-0 overflow-auto border-b border-border">
             {current ? (
               <InjectReader key={current.id} inject={current} onFlag={flag}
+                pinned={analysis.evidence.some((e) => e.inject === current.id)} onPin={pin}
                 hints={coach?.inject_hints[current.id] ?? []} onHint={() => hint(current.title)} />
             ) : <BriefView s={s} />}
           </section>
@@ -136,11 +158,16 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
             className="flex min-h-0 flex-col bg-panel" data-tour="work-tabs">
             <TabsList aria-label="Work surface">
               <TabsTrigger value="notebook">Notebook</TabsTrigger>
+              <TabsTrigger value="analysis">Evidence &amp; ACH</TabsTrigger>
               <TabsTrigger value="draft">Draft product</TabsTrigger>
               <TabsTrigger value="submit">Judgments and submit</TabsTrigger>
             </TabsList>
             <TabsContent value="notebook" forceMount hidden={tab !== "notebook"}>
               <Notebook initial={initial.documents.notebook ?? ""} onSave={saveDoc} evidence={evidence} />
+            </TabsContent>
+            <TabsContent value="analysis">
+              <AnalysisPanel scenario={s} analysis={analysis} onChange={changeAnalysis} coach={!!coach}
+                injectTitle={(id) => injects.find((i) => i.id === id)?.title} />
             </TabsContent>
             <TabsContent value="draft" forceMount hidden={tab !== "draft"}>
               <DraftProduct scenario={s} documents={initial.documents} onSave={saveDoc} evidence={evidence} coach={coach} onHint={hint} />

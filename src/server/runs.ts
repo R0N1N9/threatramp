@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "./db/client";
-import { documents, events, injectState, judgments, runs, settings } from "./db/schema";
+import { analyses, documents, events, injectState, judgments, runs, settings } from "./db/schema";
+import { Analysis, emptyAnalysis, compareToReference, scoreHypotheses, type ReferenceComparison } from "@/engine/ach";
 import { getScenario, getScenarios } from "@/engine/load-scenarios";
 import type { Scenario } from "@/engine/scenario-schema";
 import { visibleInjects, type VisibleInject } from "@/engine/sim-clock";
@@ -40,6 +41,10 @@ export function playerView(s: Scenario) {
       prompt: s.deliverable.prompt,
       parts: s.deliverable.parts,
     },
+    /** ACH set-up: question and starting hypotheses only. No answer, no reference matrix. */
+    analysis: s.analysis
+      ? { question: s.analysis.question, hypotheses: s.analysis.hypotheses.map(({ id, label, description }) => ({ id, label, description })) }
+      : null,
     /** Statements only: no outcome, no target. */
     judgmentStatements: s.ground_truth.key_judgments.map((k) => ({ id: k.id, statement: k.statement })),
   };
@@ -104,10 +109,11 @@ export async function getWorkspace(runId: string) {
   const scenario = getScenario(run.scenarioId);
   if (!scenario) return null;
   const db = await getDb();
-  const [states, docs, js] = await Promise.all([
+  const [states, docs, js, analysis] = await Promise.all([
     db.select().from(injectState).where(eq(injectState.runId, runId)),
     db.select().from(documents).where(eq(documents.runId, runId)),
     db.select().from(judgments).where(eq(judgments.runId, runId)),
+    getAnalysis(runId, scenario),
   ]);
   const stateById = new Map(states.map((s) => [s.injectId, s]));
   return {
@@ -123,9 +129,27 @@ export async function getWorkspace(runId: string) {
     judgments: Object.fromEntries(
       js.map((j) => [j.judgmentId, { probability: j.probability, confidence: j.confidence, basis: j.basis }]),
     ) as Record<string, JudgmentEntry>,
+    analysis,
     /** Coach scaffolding is only sent in Coach mode. */
     coach: run.mode === "coach" ? scenario.coach : null,
   };
+}
+
+/** The run's evidence board and ACH matrix, seeded with the scenario's hypotheses on first use. */
+export async function getAnalysis(runId: string, scenario: Scenario): Promise<Analysis> {
+  const db = await getDb();
+  const row = await db.query.analyses.findFirst({ where: eq(analyses.runId, runId) });
+  if (row) {
+    const parsed = Analysis.safeParse(JSON.parse(row.data));
+    if (parsed.success) return parsed.data;
+  }
+  return emptyAnalysis(scenario.analysis?.hypotheses ?? []);
+}
+
+export async function putAnalysis(runId: string, a: Analysis) {
+  const db = await getDb();
+  const values = { data: JSON.stringify(a), updatedAt: new Date().toISOString() };
+  await db.insert(analyses).values({ runId, ...values }).onConflictDoUpdate({ target: analyses.runId, set: values });
 }
 
 export interface JudgmentEntry {
@@ -232,6 +256,8 @@ function describeEvent(type: string, p: Record<string, unknown>, s: Scenario): s
       return `Rated "${kj(p.judgmentId)}" at ${Math.round(Number(p.probability) * 100)}%${p.confidence ? `, ${String(p.confidence)} confidence` : ""}.`;
     case "hint_viewed": return `Asked for a hint on ${String(p.label)}.`;
     case "document_saved": return `Edited ${String(p.label)} (${String(p.chars)} characters).`;
+    case "analysis_saved":
+      return `Worked the evidence board (${String(p.evidence)} items, ${String(p.hypotheses)} hypotheses${p.leading ? `; leading: ${String(p.leading)}` : ""}).`;
     case "day_ended": return `Ended sim day ${String(p.from)}.`;
     case "submitted": return "Submitted the deliverable.";
     default: return null;
@@ -250,6 +276,7 @@ export async function getDebrief(runId: string) {
     db.select().from(judgments).where(eq(judgments.runId, runId)),
     db.select().from(events).where(eq(events.runId, runId)).orderBy(events.id),
   ]);
+  const analysis = await getAnalysis(runId, s);
 
   const stated = Object.fromEntries(js.map((j) => [j.judgmentId, j.probability])) as Record<string, number>;
   const conf = new Map(js.map((j) => [j.judgmentId, { confidence: j.confidence, basis: j.basis }]));
@@ -280,11 +307,34 @@ export async function getDebrief(runId: string) {
     targetBrier: meanBrier(scores.map((x) => ({ probability: x.target, outcome: x.outcome }))),
     herrings,
     timeline,
+    ach: achDebrief(s, analysis),
     injects: s.days.flatMap((d) =>
       d.injects.map((i) => ({ id: i.id, day: d.day, title: i.title, provenance: i.provenance, source: i.source, flagged: flagged.has(i.id) })),
     ),
   };
 }
+/** ACH section of the debrief: your ranking against what reporting supports, and your reading of the key evidence. */
+function achDebrief(s: Scenario, a: Analysis) {
+  if (!s.analysis && a.evidence.length === 0) return null;
+  const ranking = scoreHypotheses(a);
+  const rated = ranking.some((h) => h.rated > 0);
+  const answer = s.analysis?.hypotheses.find((h) => h.id === s.analysis?.answer) ?? null;
+  const comparison: (ReferenceComparison & { title: string })[] = (s.analysis?.reference ?? []).map((r, i) => ({
+    ...compareToReference(a, [r])[0]!,
+    title: s.days.flatMap((d) => d.injects).find((x) => x.id === r.inject)?.title ?? r.inject,
+    // keep order stable
+    inject: s.analysis!.reference[i]!.inject,
+  }));
+  return {
+    question: s.analysis?.question ?? null,
+    analysis: a,
+    ranking,
+    leader: rated ? ranking[0] ?? null : null,
+    answer,
+    comparison,
+  };
+}
+
 export type Debrief = NonNullable<Awaited<ReturnType<typeof getDebrief>>>;
 
 export function scenarioList() {

@@ -15,6 +15,13 @@
       "when": 1797055776330,
       "tag": "0001_coach_academy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797083729422,
+      "tag": "0002_analysis",
+      "breakpoints": true
     }
   ]
 }

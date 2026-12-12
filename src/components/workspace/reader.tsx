@@ -34,8 +34,10 @@ function FeedTable({ text }: { text: string }) {
   );
 }
 
-export function InjectReader({ inject, onFlag, hints, onHint }: {
+export function InjectReader({ inject, onFlag, hints, onHint, pinned, onPin }: {
   inject: Inject;
+  pinned: boolean;
+  onPin: () => void;
   onFlag: (flagged: boolean, note: string) => Promise<void>;
   /** Coach mode only; empty in Assessment mode. */
   hints: string[];
@@ -48,7 +50,12 @@ export function InjectReader({ inject, onFlag, hints, onHint }: {
   return (
     <article aria-labelledby="inject-title" className="space-y-4 p-5">
       <header className="space-y-2">
-        <h2 id="inject-title" className="text-lg font-semibold leading-snug">{inject.title}</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="inject-title" className="text-lg font-semibold leading-snug">{inject.title}</h2>
+          <Button size="sm" variant={pinned ? "ghost" : "outline"} onClick={onPin} disabled={pinned} data-tour="pin">
+            {pinned ? "Pinned ✓" : "📌 Pin to board"}
+          </Button>
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>{inject.source.name}</span>
           <SourceBadge reliability={inject.source.reliability} credibility={inject.source.credibility} />
