@@ -175,6 +175,34 @@ export const Deliverable = z.object({
   rubric_overrides: z.record(z.string(), z.unknown()).default({}),
 });
 
+/* ---------------------------------- Coach --------------------------------- */
+
+/**
+ * Coach-mode scaffolding. Hidden in Assessment mode. Hints are Socratic: each one
+ * is a question that points at the gap, never the answer. Listed from gentle to pointed.
+ */
+export const TourEvent = z.enum(["inject_opened", "inject_flagged", "day_ended", "tab_opened", "document_saved", "judgment_set", "next"]);
+
+export const TourStep = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  /** Only shown on this sim day (default: any day). */
+  day: z.number().int().positive().optional(),
+  title: z.string(),
+  body: z.string(),
+  /** data-tour attribute of the element to spotlight. */
+  target: z.string().optional(),
+  /** What moves the tour on. "next" shows a Next button. */
+  advance_on: z.object({ event: TourEvent, inject: z.string().optional(), tab: z.string().optional() }),
+});
+
+export const Coach = z.object({
+  walkthrough: z.array(TourStep).default([]),
+  inject_hints: z.record(z.string(), z.array(z.string().min(5)).min(1)).default({}),
+  part_hints: z.record(z.string(), z.array(z.string().min(5)).min(1)).default({}),
+  /** One worked example per part: a model sentence the player can study (Coach mode). */
+  worked_examples: z.record(z.string(), z.string()).default({}),
+});
+
 /* -------------------------------- Scenario -------------------------------- */
 
 export const Skill = z.enum([
@@ -203,6 +231,7 @@ export const ScenarioSchema = z
     days: z.array(Day).min(1),
     deliverable: Deliverable,
     debrief_notes: z.string(),
+    coach: Coach.default({ walkthrough: [], inject_hints: {}, part_hints: {}, worked_examples: {} }),
   })
   .superRefine((s, ctx) => {
     // Cross-references the type system can't see. Each failure points at a path
@@ -249,6 +278,20 @@ export const ScenarioSchema = z
       }
     });
 
+    // Coach references must point at real injects / parts.
+    const partIds = new Set(s.deliverable.parts.map((p) => p.id));
+    for (const id of Object.keys(s.coach.inject_hints)) {
+      if (!injectIds.has(id)) ctx.addIssue({ code: "custom", path: ["coach", "inject_hints", id], message: `unknown inject "${id}"` });
+    }
+    for (const id of [...Object.keys(s.coach.part_hints), ...Object.keys(s.coach.worked_examples)]) {
+      if (!partIds.has(id)) ctx.addIssue({ code: "custom", path: ["coach", id], message: `unknown deliverable part "${id}"` });
+    }
+    s.coach.walkthrough.forEach((st, i) => {
+      if (st.advance_on.inject && !injectIds.has(st.advance_on.inject)) {
+        ctx.addIssue({ code: "custom", path: ["coach", "walkthrough", i, "advance_on", "inject"], message: `unknown inject "${st.advance_on.inject}"` });
+      }
+    });
+
     // Data policy: IOCs are stored defanged so nothing is clickable in the repo or exports.
     // Citations belong in source.url, never in the inject body.
     const live = /\bhttps?:\/\//i;
@@ -267,3 +310,4 @@ export type KeyJudgment = z.infer<typeof KeyJudgment>;
 export type RedHerring = z.infer<typeof RedHerring>;
 export type Stakeholder = z.infer<typeof Stakeholder>;
 export type DeliverablePart = z.infer<typeof DeliverablePart>;
+export type TourStep = z.infer<typeof TourStep>;

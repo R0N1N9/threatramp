@@ -494,3 +494,165 @@ debrief_notes: |
      admin staff this quarter."
   9. Name what would change your mind: sign-ins from new IPs for j.alvarez, any OAuth grant, or
      reporting that ties the kit to a named actor.
+
+# Coach mode only. Hints are questions, never answers.
+coach:
+  walkthrough:
+    - id: welcome
+      day: 1
+      title: "You're the CTI desk"
+      body: >-
+        You are Halverson Regional Health's only threat intel analyst. Your inbox on the left fills up as sim days pass;
+        nothing moves until you press End day. Start where you're strongest: the feed.
+      target: inbox
+      advance_on: { event: next }
+    - id: open-feed
+      day: 1
+      title: Triage the feed first
+      body: Open the sector sharing feed slice. Fourteen indicators, auto-generated, not individually reviewed.
+      target: inbox
+      advance_on: { event: inject_opened, inject: d1-feed }
+    - id: flag-feed
+      day: 1
+      title: Not every row belongs
+      body: >-
+        Read first_seen, last_seen and tag down the table. If something doesn't fit the campaign window, flag the
+        inject and say why. Flags are how the debrief knows you caught a red herring.
+      target: reader
+      advance_on: { event: inject_flagged, inject: d1-feed }
+    - id: primary-source
+      day: 1
+      title: Go to the primary source
+      body: >-
+        Open Microsoft's report. As you read, notice what it does not say. Missing facts (no actor, nothing about
+        post-compromise activity) are part of your finding too.
+      target: inbox
+      advance_on: { event: inject_opened, inject: d1-msft-report }
+    - id: notebook
+      day: 1
+      title: Write down what you know and how you know it
+      body: >-
+        Use the Notebook for working notes. A useful habit: one line per fact, with the inject it came from in
+        square brackets, like [d1-msft-report].
+      target: work-tabs
+      advance_on: { event: document_saved }
+    - id: answer-dana
+      day: 1
+      title: Answer the CISO briefly
+      body: >-
+        Dana asked a simple question. You don't know yet whether Halverson was hit, so say what you're doing and when
+        she'll hear more. Two lines.
+      target: stakeholders
+      advance_on: { event: next }
+    - id: end-day-1
+      day: 1
+      title: Advance the clock
+      body: When you're done for the day, press End day. New injects arrive; some will confirm and some will contradict.
+      target: end-day
+      advance_on: { event: day_ended }
+    - id: hunt
+      day: 2
+      title: Your own telemetry
+      body: >-
+        The SOC ran Microsoft's hunting query. Your own logs are your most reliable source (A2). Open the hunt results.
+      target: inbox
+      advance_on: { event: inject_opened, inject: d2-soc-hunt }
+    - id: stages
+      day: 2
+      title: Separate the stages
+      body: >-
+        People blur four different things: the lure was received, someone clicked, a credential was captured, the
+        attacker got access. Which of these does the evidence show, and which does it rule out so far?
+      target: reader
+      advance_on: { event: next }
+    - id: marcus
+      day: 2
+      title: A yes-or-no stakeholder
+      body: >-
+        Marcus wants a yes or no. Give him a calibrated one: an estimative word, a confidence level and its basis.
+        The confidence button at the top inserts a phrase for you.
+      target: stakeholders
+      advance_on: { event: next }
+    - id: end-day-2
+      day: 2
+      title: Before you move on
+      body: Did anything today read like marketing rather than evidence? Flag it if so, then End day.
+      target: end-day
+      advance_on: { event: day_ended }
+    - id: darkweb
+      day: 3
+      title: Weigh the source, then the claim
+      body: >-
+        A dark-web post claims state sponsorship. Look at the Admiralty rating before the content. Then read the whole
+        post: does it undercut itself?
+      target: inbox
+      advance_on: { event: inject_opened, inject: d3-darkweb }
+    - id: end-day-3
+      day: 3
+      title: Two stakeholders, two questions
+      body: Priya wants scope; Dana wants a board answer. Reply to both, then End day to reach the deadline.
+      target: end-day
+      advance_on: { event: day_ended }
+    - id: draft
+      day: 4
+      title: Write the products
+      body: >-
+        Open Draft product. Lead with the answer. Type [ to link evidence, or / for templates. The linter below each
+        box flags habits a senior reviewer would circle.
+      target: work-tabs
+      advance_on: { event: tab_opened, tab: draft }
+    - id: judgments
+      day: 4
+      title: Commit to numbers
+      body: >-
+        Finally, rate each key judgment. Some are true and some are false. Your Brier score compares your numbers
+        with what happened.
+      target: work-tabs
+      advance_on: { event: tab_opened, tab: submit }
+
+  inject_hints:
+    d1-msft-report:
+      - What does this report say about who is behind the campaign? What does that absence mean for you?
+      - Of the 13,000 organisations, how many are hospitals? Does the report say?
+    d1-feed:
+      - Which rows have first_seen and last_seen dates inside the campaign window, and which don't?
+      - What does the tag "phishing-generic" tell you about how those two rows got into this slice?
+    d1-ciso-email:
+      - What can you honestly promise Dana today, before you've checked your own logs?
+    d2-soc-hunt:
+      - Which part of this alert would you show someone who doubts it's the same campaign?
+      - The sign-in succeeded and then seven replays failed. What does each half of that tell you?
+      - What hasn't been done yet that the SOC could do in the next hour?
+    d2-soc-lead-email:
+      - Marcus says the proxy domain isn't on your feed. Is a missing indicator evidence against a link?
+    d2-hype:
+      - Which numbers in this newsletter can you find in the primary source, and which can't you?
+      - Who sponsored it, and does that change how you read "no MFA is safe"?
+    d3-aha-news:
+      - Does this add new evidence, or repeat the same source through a second channel?
+    d3-darkweb:
+      - How much weight does an E5 source deserve on attribution before you even read it?
+      - What is the poster selling in the second paragraph, and what does that imply about who uses the kit?
+    d3-ir-lead-email:
+      - Does a captured password and session need a workstation image, or an identity investigation?
+    d3-ciso-email:
+      - '"Breached" means different things to a board and to a lawyer. Which stage did Halverson actually reach?'
+    d4-soc-update:
+      - What does the 30-day review let you say with more confidence than on day 2? What gap remains?
+
+  part_hints:
+    soc_finding:
+      - Could Marcus act on your first sentence alone?
+      - Which inject is each sentence standing on?
+      - What would make you change your mind, and does the SOC know to watch for it?
+    ciso_answer:
+      - Did you answer both of Dana's yes/no questions in words a board member would use?
+      - What decision do you want the board to make?
+
+  worked_examples:
+    soc_finding: >-
+      The 14-15 April mail was almost certainly (95%) Microsoft's "code of conduct" AiTM campaign: the sender
+      domains match its published indicators exactly [d1-msft-report] [d2-soc-hunt].
+    ciso_answer: >-
+      We were targeted, not breached: one employee's password was phished, but our device controls blocked every
+      attempt to use it (high confidence).

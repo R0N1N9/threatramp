@@ -27,13 +27,17 @@ a design choice.
    sentence and gives a better version. No generic praise.
 6. **Calibration is the core metric.** Hidden ground truth; scored on whether stated probability matched reality.
 7. **Every session makes a portfolio artifact.** Debriefs export cleanly to Markdown.
-8. **Calm, professional UI.** Analyst workspace, not a game. Dark and light themes, keyboard-friendly, WCAG AA,
-   full keyboard navigation.
+8. **Professional and engaging UI.** Analyst workspace first; motion, guidance and an optional fun mode make it
+   engaging (requested 2026-12-12). Dark and light themes, keyboard-friendly, WCAG AA, full keyboard navigation,
+   respects reduced-motion.
+9. **A teacher, not just a test.** An Academy of short lessons takes the learner from analyst to senior, lead and
+   principal; Coach mode walks them through scenarios with Socratic hints, nudges and autofill.
 
 ## Non-goals
 
-No multiplayer, auth or cloud deployment. Real incidents are allowed (see Data policy); victims are always renamed. No points, streaks or badges:
-progress is shown as skill and calibration. No live web scraping: injects come from scenario files.
+No multiplayer, auth or cloud deployment. Real incidents are allowed (see Data policy); victims are always renamed. By default no points, streaks or badges:
+progress is shown as skill and calibration (a junior-to-principal career map). Decided 2026-12-12: an optional
+"fun mode" (ops-room look, more motion) may add XP, badges and achievements behind a toggle that is OFF by default. No live web scraping: injects come from scenario files.
 
 ## Core loop
 
@@ -109,14 +113,17 @@ Authoring guide: `scenarios/README.md`. Key fields beyond the original brief:
   contains an instruction aimed at the AI.
 - **API key is server-side only.** Never send it to the browser.
 
-## Milestones (stop after each for the user's go-ahead)
+## Milestones (stop after each for the user's go-ahead; order revised 2026-12-12)
 
-1. Engine and Scenario 1 playable end to end in mock mode (schema + validator, workspace with inbox, notebook,
-   draft product, End day, submission, basic debrief). Must be usable before 2027-01-25.
-2. Judgment tools: confidence widget, linter, evidence board, ACH matrix, Coach/Assessment modes.
-3. Live AI: personas, LLM grader, Coach hints, prompt-injection test scenario.
-4. Progress and portfolio: dashboard, calibration chart, phase gates, Markdown export.
-5. Polish: first-run tour, empty states, shortcuts, theming, accessibility pass, portfolio README.
+1. Done: engine and Scenario 1 playable end to end in mock mode.
+2. Learn and judge: Academy tiers 1-2 (Analyst, Senior), guided walkthrough of Scenario 1, rule-based Socratic
+   hints and nudges, draft autofill (evidence links, ATT&CK, templates), confidence widget, analytic-standards
+   linter, Coach/Assessment modes, motion pass, fun-mode toggle.
+3. Analyse: evidence board, ACH matrix, Academy tier 3 (attribution), Scenario 2 (ACH).
+4. Live AI: personas, LLM grader, AI coach hints, prompt-injection test scenario.
+5. Progress and portfolio: career map junior to principal, calibration chart, gates, Markdown export,
+   optional XP/badges in fun mode (off by default), Academy tier 4 (Principal).
+6. Polish: themes, empty states, shortcuts, accessibility pass, portfolio README.
 
 After each milestone report: what works, exact commands to try it, what's next, anything uncertain.
 
