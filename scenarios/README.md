@@ -28,3 +28,12 @@ It prints each file as `ok` or `FAIL` with the exact path of every problem. No c
 
 Each needs a `lesson` and, ideally, a deterministic `fell_for_if` rule:
 a key-judgment threshold (`{ judgment: kj5, above: 0.4 }`) or phrases that show the player repeated the misleading claim (`{ draft_mentions: [...] }`).
+
+## Academy lessons
+
+Lessons live in `/academy`, one YAML each, validated by `src/engine/lesson-schema.ts` and `npm run scenarios:check`.
+A lesson has `tier` (1 Analyst, 2 Senior, 3 Lead, 4 Principal), `order`, `minutes` (20 max), `objectives`,
+`takeaways`, an optional `practice_scenario`, and `sections` of kind `read`, `example` (optional cited source),
+`quiz` (exactly one correct choice, every choice has a `why`), `calibrate` (true/false statements scored with Brier)
+and `rewrite` (`must_clear` lists linter rules; the unit tests check the model answer clears them and the original
+fails at least one). Adding a lesson never needs code changes.
