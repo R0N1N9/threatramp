@@ -1,0 +1,45 @@
+id: a05-confidence-vs-probability
+tier: 2
+order: 2
+title: Confidence is not probability
+minutes: 7
+summary: How likely something is and how sure you are of your evidence are different questions. Seniors answer both.
+objectives:
+  - State probability and confidence separately, with a basis
+  - Recognise sensible combinations like "likely, low confidence"
+sections:
+  - kind: read
+    title: Two different questions
+    body: |
+      **Probability** answers: how likely is the thing I'm judging?
+
+      **Confidence** answers: how good is the evidence and reasoning underneath that number? Analysts usually use **low**, **moderate** or **high**, plus a one-line **basis**.
+
+      They vary independently:
+
+      - **Very likely, high confidence:** several reliable sources agree. ("The mail was the reported campaign: exact sender-domain matches in our own logs.")
+      - **Likely, low confidence:** the signal points one way but rests on one source or untested assumptions. ("Likely financially motivated, but no reporting states motive.")
+      - **Unlikely, high confidence:** good evidence against. ("Very unlikely any data left: full audit review, no access events.")
+
+      Confidence tells your reader how much weight to put on the number, and what would most likely change it.
+  - kind: quiz
+    id: q-combo
+    question: "A single dark-web post claims a breach at your company. Your own logs show nothing either way for that system. What's the best judgment?"
+    choices:
+      - text: Very unlikely, high confidence
+        why: You have no evidence for high confidence; your logs don't cover it.
+      - text: Unlikely, low confidence
+        correct: true
+        why: An E5 source pushes you below even odds, but with no telemetry on the system your confidence must be low. Say what collection would raise it.
+      - text: Almost no chance, moderate confidence
+        why: You can't rule it out that strongly with a blind spot.
+  - kind: rewrite
+    id: rw-confidence
+    title: Add the confidence and its basis
+    prompt: Keep the judgment, and add a confidence level with a one-line basis.
+    original: "We assess it is very likely (85%) that the mail came from the reported campaign."
+    must_clear: [missing_confidence]
+    model_answer: "We assess it is very likely (85%) that the mail came from the reported campaign (high confidence: sender domains match the vendor's published list exactly and dates fall inside the campaign window)."
+takeaways:
+  - Probability = how likely. Confidence = how solid the evidence is. Always both.
+  - The basis line is what lets a reviewer challenge you usefully.

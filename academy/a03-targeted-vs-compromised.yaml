@@ -1,0 +1,45 @@
+id: a03-targeted-vs-compromised
+tier: 1
+order: 3
+title: Targeted is not compromised
+minutes: 6
+summary: '"Were we breached?" has at least five possible answers. Learn to say which stage an attack actually reached.'
+objectives:
+  - Name the stages between a lure arriving and data leaving
+  - Answer "were we breached?" precisely, in words a board understands
+sections:
+  - kind: read
+    title: The stages people blur
+    body: |
+      When leadership asks "were we breached?", they usually mean one of these, and they rarely know which:
+
+      - **Targeted:** a lure was sent to your people (or you were in a mass campaign's blast radius)
+      - **Engaged:** someone clicked, opened or replied
+      - **Credential captured:** a password, token or session was stolen
+      - **Access gained:** the attacker actually used it to get into a system
+      - **Objective reached:** data left, money moved, systems were encrypted
+
+      Each stage needs different evidence and leads to a different response. "Targeted, credential captured, no access" is a precise and reassuring finding. "We were breached" for the same facts triggers lawyers, regulators and a board crisis.
+  - kind: quiz
+    id: q-stage
+    question: "A law firm partner got repeated MFA push prompts at 2am and denied all of them. The password had been sprayed successfully. Which stage did the attacker reach?"
+    choices:
+      - text: Targeted only
+        why: More than that. A working password was obtained.
+      - text: Credential captured, no access
+        correct: true
+        why: The password worked, but every MFA push was denied, so the attacker never got a session. Reset the password; it's no longer secret.
+      - text: Access gained
+        why: Without an approved MFA prompt or a stolen session, there was no access.
+      - text: Breached
+        why: '"Breached" is the vague word this lesson is about. Which stage, exactly?'
+  - kind: rewrite
+    id: rw-breached
+    title: Answer the board
+    prompt: Rewrite this for a board member. Lead with the stage reached, use an estimative word and give a confidence level.
+    original: "We were definitely breached by the phishing campaign but it was stopped."
+    must_clear: [absolute_language, missing_confidence, bluf_missing]
+    model_answer: "We were targeted, not breached: one employee's password was very likely (85%) captured, but our device controls blocked every attempt to use it (high confidence)."
+takeaways:
+  - Say which stage was reached, not "breached" or "compromised".
+  - Each stage has its own evidence. Ask what would prove the next stage, and look for it.

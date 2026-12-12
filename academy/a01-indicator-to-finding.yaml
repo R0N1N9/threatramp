@@ -1,0 +1,61 @@
+id: a01-indicator-to-finding
+tier: 1
+order: 1
+title: From indicator to finding
+minutes: 7
+summary: You already know indicators cold. This lesson is the one step up that matters most - turning them into a finding someone can act on.
+objectives:
+  - Tell an indicator, a fact and a finding apart
+  - Write a finding with a judgment, a reason and a next step
+practice_scenario: s01-code-of-conduct
+sections:
+  - kind: read
+    title: An indicator is not a finding
+    body: |
+      An **indicator** is an observable: a domain, a hash, an IP, a sender address. Feeds are full of them, and machines now enrich, score and block them faster than any analyst.
+
+      A **finding** answers the question a decision-maker actually has. It says what happened, why it matters to *this* organisation, how sure you are, and what should happen next.
+
+      The ladder looks like this:
+
+      - **Data:** `cocinternal[.]com` appears in mail logs 37 times
+      - **Information:** 37 messages from a domain on Microsoft's campaign list reached 29 staff on 14-15 April
+      - **Intelligence (a finding):** We were almost certainly hit by the campaign Microsoft reported; one credential was captured but every use of it was blocked, so we were targeted, not breached
+
+      The jump from information to finding is judgment. That's the part AI can't do for you without someone accountable for it.
+  - kind: example
+    title: The same fact, three ways
+    body: |
+      Feed analyst: "Blocked `compliance-protectionoutlook[.]de` and 4 sender domains."
+
+      Junior report: "Several IOCs from the Microsoft report were observed in our environment."
+
+      Senior finding: "We assess the 14-15 April mail was almost certainly (95%) Microsoft's 'code of conduct' AiTM campaign. One billing user's credential was captured; all replays failed our device policy. Reset and revoke now; no wider response needed (high confidence)."
+
+      Notice the senior version leads with the answer, names the stage reached, carries a number and a confidence, and ends with an action.
+    source:
+      title: "Microsoft Threat Intelligence, 4 May 2026"
+      url: https://www.microsoft.com/en-us/security/blog/2026/05/04/breaking-the-code-multi-stage-code-of-conduct-phishing-campaign-leads-to-aitm-token-compromise/
+  - kind: quiz
+    id: q-which-finding
+    question: Which of these is a finding?
+    choices:
+      - text: "SHA-256 5DB1...BC6 matched a PDF in our mail gateway."
+        why: That's a fact about an indicator. It doesn't say what it means or what to do.
+      - text: "Microsoft published 3 hashes and 5 domains for this campaign."
+        why: That's information about the threat, not about you or your decision.
+      - text: "We were very likely targeted by this campaign but found no sign of access (moderate confidence); no escalation is needed beyond resetting the one exposed account."
+        correct: true
+        why: It makes a judgment about your organisation, states confidence and tells the reader what to do.
+      - text: "This campaign is a serious threat to healthcare."
+        why: Too general to act on, with no probability, no evidence and no decision attached.
+  - kind: rewrite
+    id: rw-finding
+    title: Turn data into a finding
+    prompt: Rewrite this as a one-to-two sentence finding. Lead with a judgment, give a confidence level, and say what should happen.
+    original: "cocinternal[.]com seen 37 times in mail logs on 14-15 April."
+    must_clear: [bluf_missing, missing_confidence]
+    model_answer: "We assess it is very likely (90%) that 29 staff received the reported 'code of conduct' phishing campaign on 14-15 April (high confidence: exact sender-domain match). Check sign-ins for anyone who clicked before closing this out."
+takeaways:
+  - Indicators are inputs. Findings are judgments about your organisation that change a decision.
+  - A good finding has four parts - what happened, so what, how sure, what next.

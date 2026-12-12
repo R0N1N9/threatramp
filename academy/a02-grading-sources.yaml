@@ -1,0 +1,55 @@
+id: a02-grading-sources
+tier: 1
+order: 2
+title: Grading sources with the Admiralty system
+minutes: 6
+summary: Who told you, and how believable is what they said? Two separate questions, two separate grades.
+objectives:
+  - Rate source reliability (A-F) and information credibility (1-6) separately
+  - Spot when a reliable source passes on weak information
+practice_scenario: s01-code-of-conduct
+sections:
+  - kind: read
+    title: Two axes, not one
+    body: |
+      The Admiralty (or NATO) system grades every report on two independent axes:
+
+      - **Source reliability, A to F:** A completely reliable, B usually reliable, C fairly reliable, D not usually reliable, E unreliable, F cannot be judged.
+      - **Information credibility, 1 to 6:** 1 confirmed by other sources, 2 probably true, 3 possibly true, 4 doubtful, 5 improbable, 6 cannot be judged.
+
+      They are kept apart on purpose. A usually reliable vendor (B) can relay an unverified rumour (4). An anonymous forum poster (E) can occasionally be right (2). Collapsing them into one "trust score" hides exactly the cases you need to notice.
+  - kind: example
+    title: One campaign, three sources
+    body: |
+      - Microsoft's own write-up of a campaign it observed directly: **B2**. A strong vendor, describing its own telemetry.
+      - A sponsored newsletter that turns "13,000 organisations" into "13,000 hospitals" and adds AI claims the primary source never makes: **D4**.
+      - A three-week-old forum account claiming state sponsorship while renting the same phishing kit: **E5**.
+
+      Your own logs usually earn an **A**, but the information can still be a 2 or a 3 if the telemetry is partial.
+  - kind: quiz
+    id: q-vendor-rumour
+    question: A usually reliable threat-intel vendor's blog repeats an unverified claim from social media that a known ransomware group is behind an outage. How do you grade it?
+    choices:
+      - text: B2
+        why: The vendor is usually reliable, but this information isn't theirs and hasn't been verified, so it can't be 'probably true'.
+      - text: B4
+        correct: true
+        why: Right. Reliable source, doubtful information. Reliability doesn't transfer to what a source merely repeats.
+      - text: E5
+        why: That would grade the vendor as unreliable, which isn't fair; it's the claim that's weak.
+      - text: A1
+        why: Nothing here is confirmed, and no vendor is 'completely reliable'.
+  - kind: quiz
+    id: q-own-telemetry
+    question: Your EDR shows a sign-in from an unfamiliar IP that succeeded with MFA. Nothing else confirms it yet. Best grade?
+    choices:
+      - text: A2
+        correct: true
+        why: Your own telemetry is a highly reliable source; one log line is probably true but not yet confirmed by a second source.
+      - text: A1
+        why: 1 means confirmed by independent sources. One log line isn't that yet.
+      - text: C3
+        why: You'd be underrating your own instrumentation.
+takeaways:
+  - Grade the source and the information separately, every time.
+  - A great source repeating gossip is still gossip. Watch for B4 dressed up as B2.

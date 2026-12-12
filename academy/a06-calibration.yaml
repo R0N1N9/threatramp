@@ -1,0 +1,59 @@
+id: a06-calibration
+tier: 2
+order: 3
+title: Calibration and the Brier score
+minutes: 8
+summary: Being right isn't enough. Your 70% calls should come true about 70% of the time. Here's how you'll be measured.
+objectives:
+  - Explain what a Brier score measures
+  - Notice your own over- or under-confidence
+sections:
+  - kind: read
+    title: Scoring a probability
+    body: |
+      A **Brier score** is the squared gap between the probability you gave and what happened (1 if true, 0 if false).
+
+      - You said 90% and it happened: (0.9 - 1)² = **0.01**. Excellent.
+      - You said 90% and it didn't: (0.9 - 0)² = **0.81**. Painful.
+      - You said 50% about anything: always **0.25**. That's the "no skill" line.
+
+      Lower is better. Because the gap is squared, a confident miss costs far more than a cautious one. That's the point: it rewards saying exactly as much as your evidence supports.
+
+      **Calibration** is the long-run version. Group all your 70% calls together; if about 70% came true, you're calibrated. If only 40% did, you're overconfident. ThreatRamp scores every key judgment this way.
+  - kind: calibrate
+    id: cal-warmup
+    title: Calibration warm-up
+    intro: Rate how likely each statement is to be true. Use the whole scale. Then see your Brier score.
+    items:
+      - statement: ICD 203 maps "likely" to roughly 55-80%.
+        outcome: true
+        note: Yes. "Very likely" is 80-95%.
+      - statement: MITRE ATT&CK technique T1557 is "Adversary-in-the-Middle".
+        outcome: true
+        note: Correct. It covers AiTM phishing proxies that steal session tokens.
+      - statement: In the Admiralty system, the letter grades the credibility of the information.
+        outcome: false
+        note: The letter grades the source's reliability; the number grades the information's credibility.
+      - statement: A forecast of 50% always scores a Brier score of 0.25, whatever happens.
+        outcome: true
+        note: (0.5 - 1)² = (0.5 - 0)² = 0.25.
+      - statement: Microsoft's May 2026 report on the "code of conduct" campaign named the actor behind it.
+        outcome: false
+        note: It named no actor. Absence of attribution is itself a finding.
+      - statement: TLP:AMBER+STRICT lets a recipient share with its own clients.
+        outcome: false
+        note: AMBER+STRICT limits sharing to the recipient's own organisation. Plain AMBER also allows clients who need to know.
+  - kind: quiz
+    id: q-brier
+    question: You rated a false statement at 80%. What's your Brier score for it?
+    choices:
+      - text: "0.04"
+        why: That would be 80% on a true statement, (0.8 - 1)².
+      - text: "0.64"
+        correct: true
+        why: (0.8 - 0)² = 0.64. A confident miss is expensive.
+      - text: "0.20"
+        why: The gap is squared, not taken as is.
+takeaways:
+  - Brier = (probability - outcome)². Lower is better; 0.25 is the coin-flip line.
+  - Calibration is trainable. Every ThreatRamp debrief shows whether you were over- or under-confident.

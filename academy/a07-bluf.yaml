@@ -1,0 +1,44 @@
+id: a07-bluf
+tier: 2
+order: 4
+title: Bottom line up front
+minutes: 7
+summary: Executives read one sentence, maybe two. Put the answer there, written for the decision they have to make.
+objectives:
+  - Lead with the answer (BLUF)
+  - Tailor a product to the reader's decision
+sections:
+  - kind: read
+    title: The answer goes first
+    body: |
+      Investigators naturally write in the order they discovered things: "On Tuesday the SOC noticed...". Readers need the reverse.
+
+      A strong short product has this shape:
+
+      - **BLUF:** the judgment, with an estimative word and confidence
+      - **Why:** the two or three facts it stands on, with sources
+      - **Gaps:** what you don't know and what would change your mind
+      - **So what:** the decision or action you want
+
+      Then tune it to the reader. A SOC lead needs actions for the next hour. A CISO needs a yes/no she can defend to a board. A board needs the business impact and one decision.
+  - kind: quiz
+    id: q-bluf
+    question: Which opening line best serves a CISO preparing for a board meeting?
+    choices:
+      - text: "On 14 April, 37 phishing emails were received from two sender domains."
+        why: Chronology. She has to read on to find the answer.
+      - text: "We were targeted but not breached: one password was phished and every attempt to use it was blocked (high confidence)."
+        correct: true
+        why: It answers her question first, in board language, with confidence.
+      - text: "Microsoft has published a detailed report on an AiTM campaign."
+        why: Background, not an answer about Halverson.
+  - kind: rewrite
+    id: rw-bluf
+    title: Flip it
+    prompt: Rewrite so the first sentence is the bottom line. Keep it calibrated.
+    original: "On Tuesday the SOC saw an alert. After investigating the logs we found a user clicked a link. The attacker definitely stole her password but could not log in."
+    must_clear: [bluf_missing, absolute_language]
+    model_answer: "We assess with high confidence that one user's password was very likely (90%) stolen in Tuesday's phishing, but we found no sign the attacker got in. The SOC alert led us to the click, and sign-in logs show every replay blocked."
+takeaways:
+  - If they read only one sentence, it must be the answer.
+  - Write for the reader's decision, not your investigation's timeline.

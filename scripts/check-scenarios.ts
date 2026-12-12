@@ -2,7 +2,7 @@
  * npm run scenarios:check
  * Validates every scenario file and exits non-zero if any fail.
  */
-import { loadAllScenarioFiles } from "../src/engine/load-scenarios";
+import { loadAllLessonFiles, loadAllScenarioFiles } from "../src/engine/load-scenarios";
 
 const results = loadAllScenarioFiles();
 let failed = 0;
@@ -19,7 +19,18 @@ for (const r of results) {
   }
 }
 
-console.log(`\n${results.length - failed}/${results.length} scenario files valid.`);
+console.log(`\n${results.length - failed}/${results.length} scenario files valid.\n`);
+
+const lessons = loadAllLessonFiles();
+for (const r of lessons) {
+  if (r.ok) console.log(`  ok    academy/${r.file}  (tier ${r.lesson.tier}, ${r.lesson.sections.length} sections, ~${r.lesson.minutes} min)`);
+  else {
+    failed++;
+    console.log(`  FAIL  academy/${r.file}`);
+    for (const e of r.errors) console.log(`        - ${e}`);
+  }
+}
+console.log(`\n${lessons.filter((l) => l.ok).length}/${lessons.length} lesson files valid.`);
 if (results.length === 0) {
   console.log("No scenario files found in /scenarios.");
   process.exit(1);

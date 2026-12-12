@@ -1,0 +1,56 @@
+id: a04-estimative-language
+tier: 2
+order: 1
+title: Words that mean numbers
+minutes: 8
+summary: '"Likely" should mean the same thing to you and your reader. Estimative language is how intelligence makes that happen.'
+objectives:
+  - Use the ICD 203 estimative words with their probability ranges
+  - Remove hedge stacks and vague probability words from your writing
+sections:
+  - kind: read
+    title: Why the words matter
+    body: |
+      In 1964 Sherman Kent, a founder of US intelligence analysis, described what happened after an estimate said an attack was a "serious possibility". When he asked colleagues who had agreed the wording what odds they meant, answers ranged from about 20% to 80%. Same words, completely different beliefs.
+
+      The fix is to tie words to numbers. The US Intelligence Community's analytic standards (ICD 203) use seven terms:
+
+      - **almost no chance:** 1-5%
+      - **very unlikely:** 5-20%
+      - **unlikely:** 20-45%
+      - **roughly even chance:** 45-55%
+      - **likely:** 55-80%
+      - **very likely:** 80-95%
+      - **almost certainly:** 95-99%
+
+      Pick the word for the number you actually mean, and when it matters, put the number next to it: "likely (70%)".
+  - kind: read
+    title: The habits to break
+    body: |
+      - **Absolute words:** "definitely", "proves", "impossible". Intelligence almost never has certainty; if you write it, you own it when you're wrong.
+      - **Hedge stacks:** "could possibly", "may potentially". Two hedges don't make you safer; they make you unreadable. Is it 20% or 60%?
+      - **Vague words:** "probably", "perhaps", "maybe". Readers will put their own number on them.
+      - **Passive attribution:** "it is believed". Believed by whom, on what basis?
+  - kind: quiz
+    id: q-could-possibly
+    question: An analyst writes "the actor could possibly be state-sponsored". You ask what they mean, and they say about one in four. What should they write?
+    choices:
+      - text: It is possible the actor is state-sponsored.
+        why: '"Possible" has no agreed number; it covers almost anything above zero.'
+      - text: It is unlikely (25%) that the actor is state-sponsored.
+        correct: true
+        why: 25% sits in the 'unlikely' band, and the number removes any doubt.
+      - text: The actor may potentially be state-sponsored.
+        why: Another hedge stack.
+      - text: It is roughly even chance that the actor is state-sponsored.
+        why: That's 45-55%, double what they actually believe.
+  - kind: rewrite
+    id: rw-hedges
+    title: Strip the hedges
+    prompt: Rewrite with one estimative word (add the number if you like) and say who holds the view.
+    original: "It is believed that the activity could possibly be linked to a state actor."
+    must_clear: [hedge_stack, passive_attribution, vague_probability]
+    model_answer: "We assess it is unlikely (25%) that a state actor is behind this activity; the only claim of state links comes from an unverified forum post."
+takeaways:
+  - One word, one band, one meaning. Add the number when stakes are high.
+  - Kill hedge stacks, vague words and "it is believed" on sight.
