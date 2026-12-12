@@ -29,6 +29,18 @@ export default async function SettingsPage() {
           description="Optional, fun mode only, off by default. They arrive with the progress screens in Milestone 5; your choice is saved now."
         />
       </section>
+      <section className="space-y-2 border border-border bg-panel p-4">
+        <h2 className="eyebrow">Dictation</h2>
+        <p className="text-sm">
+          Every writing box has a 🎙 button (or press <kbd className="border border-border px-1 font-mono text-xs">Ctrl+Shift+Space</kbd>
+          while typing). Say “comma”, “full stop”, “question mark”, “new line” or “open bracket” for punctuation.
+        </p>
+        <p className="text-sm text-muted">
+          It uses your browser&apos;s built-in speech recognition: Chrome and Edge on Windows, macOS and Linux, and Safari. Chrome and Edge
+          send your audio to Google or Microsoft to transcribe it. Firefox has none; use your operating system instead: <strong>Win+H</strong> on
+          Windows, or press <strong>Fn</strong> (Globe) twice on a Mac.
+        </p>
+      </section>
       <p className="text-xs text-muted">Animations follow your operating system&apos;s reduce-motion setting.</p>
     </div>
   );

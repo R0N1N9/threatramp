@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { DictationButton, DictationStatus, isDictationShortcut, useDictateInto } from "@/components/dictation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SourceBadge } from "./source-badge";
@@ -45,6 +46,8 @@ export function InjectReader({ inject, onFlag, hints, onHint, pinned, onPin }: {
 }) {
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState(inject.flagNote);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const noteDictation = useDictateInto(note, setNote, noteRef);
   const mono = inject.type === "soc_alert" || inject.type === "darkweb";
 
   return (
@@ -97,9 +100,14 @@ export function InjectReader({ inject, onFlag, hints, onHint, pinned, onPin }: {
               setEditing(false);
             }}
           >
-            <label htmlFor="flag-note" className="text-sm font-medium">Why is this suspect?</label>
-            <Textarea id="flag-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+            <div className="flex items-center justify-between">
+              <label htmlFor="flag-note" className="text-sm font-medium">Why is this suspect?</label>
+              <DictationButton d={noteDictation} label="the flag note" />
+            </div>
+            <Textarea id="flag-note" ref={noteRef} rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => { if (isDictationShortcut(e)) { e.preventDefault(); noteDictation.toggle(); } }}
               placeholder="e.g. last seen 2024, generic tag, not in the primary report" />
+            <DictationStatus d={noteDictation} />
             <div className="flex gap-2">
               <Button size="sm" type="submit" variant="primary">Save flag</Button>
               <Button size="sm" type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>

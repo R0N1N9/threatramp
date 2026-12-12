@@ -6,6 +6,8 @@
  *  - Coach nudges: a Socratic question about the newest problem (Coach mode only).
  * Text autosaves as you type.
  */
+import { DictationButton, DictationStatus, isDictationShortcut, useDictation } from "@/components/dictation";
+import { spliceDictation } from "@/engine/dictation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { lint, type LintIssue, type LintOptions } from "@/engine/linter";
@@ -102,6 +104,17 @@ export function SmartEditor({
   const [active, setActive] = useState(0);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const insertTarget = useInsertTarget();
+  // Dictation splices each finished phrase in at the caret; a ref keeps the latest text between phrases.
+  const valueRef = useRef(a.value);
+  valueRef.current = a.value;
+  const dictation = useDictation((phrase) => {
+    const el = ref.current;
+    const v = valueRef.current;
+    const r = spliceDictation(v, el?.selectionStart ?? v.length, el?.selectionEnd ?? v.length, phrase);
+    valueRef.current = r.text;
+    a.onChange(r.text);
+    requestAnimationFrame(() => { el?.setSelectionRange(r.caret, r.caret); setCaret(r.caret); });
+  });
 
   const trigger = focused && dismissedAt !== caret ? findTrigger(a.value, caret) : null;
   const suggestions: Suggestion[] = useMemo(() => {
@@ -150,7 +163,10 @@ export function SmartEditor({
     <div className={cn("relative space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-sm font-medium">{label}</label>
-        <SaveIndicator status={a.status} />
+        <span className="flex items-center gap-2">
+          <SaveIndicator status={a.status} />
+          <DictationButton d={dictation} label={label} />
+        </span>
       </div>
       <Textarea
         ref={ref}
@@ -177,6 +193,7 @@ export function SmartEditor({
           void a.flush();
         }}
         onKeyDown={(e) => {
+          if (isDictationShortcut(e)) { e.preventDefault(); dictation.toggle(); return; }
           if (suggestions.length === 0) return;
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((x) => (x + 1) % suggestions.length); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((x) => (x - 1 + suggestions.length) % suggestions.length); }
@@ -185,6 +202,7 @@ export function SmartEditor({
         }}
         className="font-[inherit]"
       />
+      <DictationStatus d={dictation} />
 
       <AnimatePresence>
         {suggestions.length > 0 && (

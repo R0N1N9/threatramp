@@ -122,6 +122,7 @@ Authoring guide: `scenarios/README.md`. Key fields beyond the original brief:
 3. Done: Analyse: evidence board, ACH matrix, Academy tier 3 (attribution), Scenario 2 (ACH), plus a
    restyle after the user's own trainer (github.com/R0N1N9/rootkit: themes, mono labels, tags; keep ThreatRamp's
    layout), a 60-second primer, a glossary and a workspace objectives list.
+   Added 2026-12-12 at the user's request: dictation (browser Web Speech API) in every writing box.
 4. Live AI: personas, LLM grader, AI coach hints, prompt-injection test scenario.
 5. Progress and portfolio: career map junior to principal, calibration chart, gates, Markdown export,
    optional XP/badges in fun mode (off by default), Academy tier 4 (Principal).

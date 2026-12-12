@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit, debrief", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start scenario" }).click();
+  // Start from the library: Home shows "Continue" instead if another test left a run open.
+  await page.goto("/library");
+  await page.getByRole("listitem").filter({ hasText: "Something in the queue" }).getByRole("button", { name: "Start new run" }).click();
   await page.getByRole("button", { name: /Assessment mode/ }).click();
   await expect(page.getByRole("heading", { name: "Something in the queue" }).first()).toBeVisible();
   await expect(page.getByText(/Sim day 1 of 4/)).toBeVisible();
@@ -35,10 +36,10 @@ test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit,
 
   // Write both deliverable parts.
   await page.getByRole("tab", { name: "Draft product" }).click();
-  await page.getByLabel(/Finding for the SOC lead/).fill(
+  await page.getByRole("textbox", { name: /Finding for the SOC lead/ }).fill(
     "We almost certainly received the Microsoft code-of-conduct campaign. One user's credential was phished; every replay was blocked. We found no access to data (high confidence). Reset and revoke are done. Close as a contained credential phish.",
   );
-  await page.getByLabel(/Answer for the CISO/).fill(
+  await page.getByRole("textbox", { name: /Answer for the CISO/ }).fill(
     "Targeted, not breached: one password phished, every use of it blocked.\nNo evidence of patient data exposure (high confidence).\nNo credible attribution; fund phishing-resistant MFA.",
   );
   await expect(page.getByText("5 of 5 sentences")).toBeVisible();

@@ -63,10 +63,10 @@ test("Scenario 2 through to the debrief: ACH report compares with a senior's mat
   await page.waitForTimeout(600);
 
   await page.getByRole("tab", { name: "Draft product" }).click();
-  await page.getByLabel(/Assessment for the incident record/).fill(
+  await page.getByRole("textbox", { name: /Assessment for the incident record/ }).fill(
     "We assess it is very likely (90%) that our Salesforce data was exported with stolen Drift tokens (high confidence) [d2-sf-logs]. Google tracks this as UNC6395 [d1-gtig-drift].",
   );
-  await page.getByLabel(/Lines for the board/).fill("Customer records left via our chatbot vendor's breach (high confidence).\nThe extortionists call themselves ShinyHunters; Google has named no group.");
+  await page.getByRole("textbox", { name: /Lines for the board/ }).fill("Customer records left via our chatbot vendor's breach (high confidence).\nThe extortionists call themselves ShinyHunters; Google has named no group.");
 
   await page.getByRole("tab", { name: "Judgments and submit" }).click();
   const ratings = [90, 5, 95, 15, 85, 10, 5];

@@ -4,7 +4,8 @@
  * then rate each item against each hypothesis. The score counts INCONSISTENCY only:
  * ACH tries to disprove hypotheses rather than confirm a favourite (Heuer, ch. 8).
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { DictationButton, DictationStatus, isDictationShortcut, useDictateInto } from "@/components/dictation";
 import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, Minimize2, Trash2 } from "lucide-react";
 import {
@@ -64,6 +65,8 @@ function AnalysisBody({ scenario, analysis: a, onChange, injectTitle, coach, exp
 }) {
   const [newEvidence, setNewEvidence] = useState("");
   const [newHyp, setNewHyp] = useState("");
+  const evidenceBox = useRef<HTMLInputElement>(null);
+  const evidenceDictation = useDictateInto(newEvidence, setNewEvidence, evidenceBox);
   const scores = scoreHypotheses(a);
   const anyRated = scores.some((s) => s.rated > 0);
   // A leader only exists when one hypothesis is strictly less inconsistent than the rest.
@@ -232,11 +235,14 @@ function AnalysisBody({ scenario, analysis: a, onChange, injectTitle, coach, exp
           </div>
         )}
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addEvidence(); }}>
-          <input value={newEvidence} onChange={(e) => setNewEvidence(e.target.value)} maxLength={400}
+          <DictationButton d={evidenceDictation} label="new evidence" className="self-center" />
+          <input ref={evidenceBox} value={newEvidence} onChange={(e) => setNewEvidence(e.target.value)} maxLength={400}
+            onKeyDown={(e) => { if (isDictationShortcut(e)) { e.preventDefault(); evidenceDictation.toggle(); } }}
             aria-label="New evidence or assumption" placeholder="Add evidence, an assumption, or an absence (what you'd expect to see but don't)…"
             className="h-8 flex-1 border border-border bg-bg px-2 text-sm" />
           <Button size="sm" type="submit" disabled={!newEvidence.trim()}>Add</Button>
         </form>
+        <DictationStatus d={evidenceDictation} />
         <p className="text-xs text-muted">
           CC/C consistent · N neutral · I/II inconsistent · NA not applicable. Only inconsistency is scored: evidence that fits
           everything proves nothing.

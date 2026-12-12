@@ -16,6 +16,7 @@ import { saveLessonProgress } from "@/server/actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StartButton } from "@/components/start-button";
+import { DictationButton, DictationStatus, isDictationShortcut, useDictateInto } from "@/components/dictation";
 import { Prose } from "./prose";
 import { cn } from "@/lib/utils";
 
@@ -254,21 +255,27 @@ function Rewrite({ section, answer, onAnswer }: { section: Extract<Section, { ki
   const blocking = lint(text, opts).filter((i) => section.must_clear.includes(i.rule));
   const passed = text.trim() !== section.original.trim() && blocking.length === 0;
   const revealed = answer?.revealed ?? false;
+  const box = useRef<HTMLTextAreaElement>(null);
+  const update = (t: string) => {
+    const ok = t.trim() !== section.original.trim() && lint(t, opts).every((i) => !section.must_clear.includes(i.rule));
+    onAnswer({ text: t, passed: ok, revealed });
+  };
+  const dictation = useDictateInto(text, update, box);
 
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">{section.prompt}</p>
       <blockquote className="border-l-2 border-border pl-3 text-sm italic text-muted">{section.original}</blockquote>
+      <div className="flex justify-end"><DictationButton d={dictation} label="your rewrite" /></div>
       <Textarea
+        ref={box}
         aria-label="Your rewrite"
         value={text}
         rows={5}
-        onChange={(e) => {
-          const t = e.target.value;
-          const ok = t.trim() !== section.original.trim() && lint(t, opts).every((i) => !section.must_clear.includes(i.rule));
-          onAnswer({ text: t, passed: ok, revealed });
-        }}
+        onChange={(e) => update(e.target.value)}
+        onKeyDown={(e) => { if (isDictationShortcut(e)) { e.preventDefault(); dictation.toggle(); } }}
       />
+      <DictationStatus d={dictation} />
       <ul aria-live="polite" className="space-y-1 text-sm">
         {passed ? (
           <li className="flex items-center gap-2 text-good"><Check className="h-4 w-4" aria-hidden />Clears every check. Compare with the model answer.</li>
