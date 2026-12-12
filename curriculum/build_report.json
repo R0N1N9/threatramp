@@ -1,0 +1,82 @@
+{
+ "overall_passed": true,
+ "fetched_on": "2026-12-12",
+ "coverage_start": "2024-12-12",
+ "coverage_end": "2026-12-12",
+ "sources": {
+  "kev": {
+   "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "catalog_version": "2026.12.11"
+  },
+  "epss": {
+   "url": "https://api.first.org/data/v1/epss",
+   "score_date": "2026-12-11"
+  },
+  "attack": {
+   "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json",
+   "version": "20.1"
+  }
+ },
+ "kev_total_entries": 1826,
+ "attack_technique_count": 706,
+ "counts": {
+  "briefing_items": 819,
+  "kev_items": 598,
+  "attack_items": 221,
+  "sigma_labs": 6,
+  "yara_labs": 6,
+  "pivot_labs": 8,
+  "triage_drills": 6,
+  "study_notes": 44
+ },
+ "checks": [
+  {
+   "gate": "Feed consistency",
+   "what": "Briefing items are exact copies of feed records, and every CVE, KEV flag, EPSS score and ATT&CK ID used in labs, drills and study notes matches the feed snapshot.",
+   "passed": true,
+   "checked_count": 919,
+   "failure_count": 0,
+   "errors": []
+  },
+  {
+   "gate": "Detection labs",
+   "what": "Each reference rule catches every malicious fixture with no false positives; the starter rule fails; and for Sigma labs no single clause of the reference passes on its own.",
+   "passed": true,
+   "checked_count": 12,
+   "failure_count": 0,
+   "errors": []
+  },
+  {
+   "gate": "Pivot labs",
+   "what": "Every malicious node can be reached from the seed indicator, every lab has at least one benign decoy, and node flags agree with the answer key.",
+   "passed": true,
+   "checked_count": 8,
+   "failure_count": 0,
+   "errors": []
+  },
+  {
+   "gate": "Source links",
+   "what": "Every source link is HTTPS, on a known primary-source domain, and points at a specific page rather than a homepage. Links are not fetched, so a page can still move.",
+   "passed": true,
+   "checked_count": 837,
+   "failure_count": 0,
+   "errors": []
+  },
+  {
+   "gate": "Triage drills",
+   "what": "Every drill mixes real incidents with noise, and each answer key is well formed.",
+   "passed": true,
+   "checked_count": 36,
+   "failure_count": 0,
+   "errors": []
+  },
+  {
+   "gate": "Review scheduler",
+   "what": "The FSRS-4.5 scheduler grows intervals on recall, cuts them on a lapse, and schedules at 90% predicted recall.",
+   "passed": true,
+   "checked_count": 5,
+   "failure_count": 0,
+   "errors": []
+  }
+ ]
+}

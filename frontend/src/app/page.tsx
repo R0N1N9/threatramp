@@ -1,248 +1,218 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Circle,
-  Clock,
-  ShieldAlert,
-  Sparkles,
-} from "lucide-react";
-import {
-  BENCHMARKS_REPORT,
-  FOURTEEN_DAY_PLAN,
-  FSRS_CARDS,
-  PIVOT_LABS,
-  SIGMA_LABS,
-  TIMELINE,
-  TRIAGE_DRILLS,
-  YARA_LABS,
-} from "@/lib/curriculum";
-import { useProgress } from "@/components/ProgressProvider";
+import { useState } from "react";
+import { GapRuler } from "@/components/GapRuler";
+import { SUGGESTED_AWAY_START, useProgress } from "@/components/ProgressProvider";
+import { Loading, Tick } from "@/components/ui";
+import { BRIEFING } from "@/lib/curriculum";
+import { awayLength, formatDay, monthsBefore } from "@/lib/dates";
+import type { PlanDay } from "@/lib/plan";
 
-const PILLAR_META = [
-  { key: "landscapeDelta", label: "Landscape Delta", color: "bg-cyan-400" },
-  { key: "infraPivoting", label: "Infra Pivoting", color: "bg-indigo-400" },
-  { key: "sigmaYara", label: "Sigma / YARA", color: "bg-emerald-400" },
-  { key: "attackMapping", label: "ATT&CK Mapping", color: "bg-amber-400" },
-  { key: "triageBriefing", label: "Triage & Briefing", color: "bg-rose-400" },
-] as const;
-
-export default function MissionPlannerPage() {
-  const { progress, pillars, toggleDayComplete } = useProgress();
-
-  const phases = Array.from(new Set(FOURTEEN_DAY_PLAN.map((d) => d.phase)));
+function Welcome() {
+  const { setAwayStart } = useProgress();
+  const [value, setValue] = useState(SUGGESTED_AWAY_START);
+  const min = BRIEFING.coverage_start;
+  const max = BRIEFING.coverage_end;
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= min && value <= max;
+  const presets = [6, 14, 24].map((m) => ({ m, iso: monthsBefore(max, m) }));
 
   return (
-    <div className="space-y-6">
-      {/* Hero Readiness Banner */}
-      <section className="rounded-xl border border-borderSubtle bg-gradient-to-br from-panel to-panelAlt p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-mono">
-              <Sparkles className="w-3.5 h-3.5" />
-              14-MONTH DELTA WINDOW: {TIMELINE.window_start_utc} → {TIMELINE.window_end_utc}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              14-Day Return-to-Desk Mission Planner
-            </h1>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Close the exact 14-month threat-landscape delta and rebuild senior hands-on muscle memory
-              in ~45 minutes/day. Zero chatboxes, zero hallucinated CVEs—every lab and timeline card
-              passes 4 deterministic verification gates.
-            </p>
-          </div>
+    <div className="mx-auto max-w-2xl py-6 md:py-16">
+      <h1 className="text-4xl font-semibold">When did you step away from the desk?</h1>
+      <p className="mt-5 max-w-prose text-lg text-dim">
+        ThreatRamp builds a 14-day plan around your gap: what was added to CISA KEV and MITRE
+        ATT&amp;CK since that date, then hands-on practice to get your hands back. About 45
+        minutes a day.
+      </p>
 
-          <div className="flex items-center gap-5 bg-obsidian/70 border border-borderSubtle rounded-xl px-5 py-4 shrink-0">
-            <div>
-              <div className="text-[11px] font-mono uppercase text-slate-400">
-                Overall Readiness
-              </div>
-              <div className="text-4xl font-bold font-mono text-cyan-300">
-                {pillars.overall}%
-              </div>
-              <div className="text-xs text-slate-400 mt-0.5">
-                {progress.completedDays.length} / 14 days signed off
-              </div>
-            </div>
-            <div className="h-14 w-px bg-borderSubtle" />
-            <div className="space-y-1 text-xs font-mono text-slate-300">
-              <div>{TIMELINE.events.length} Verified Events</div>
-              <div>{SIGMA_LABS.length + YARA_LABS.length} Sigma/YARA Labs</div>
-              <div>{PIVOT_LABS.length} Pivot · {TRIAGE_DRILLS.length} Triage</div>
-              <div>{FSRS_CARDS.length} FSRS Cards</div>
-            </div>
-          </div>
+      <form
+        className="mt-10"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) setAwayStart(value);
+        }}
+      >
+        <label htmlFor="away" className="block text-sm font-medium">
+          Last day you were following the threat landscape
+        </label>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <input
+            id="away"
+            type="date"
+            className="field ref"
+            value={value}
+            min={min}
+            max={max}
+            onChange={(e) => setValue(e.target.value)}
+            aria-describedby="away-help"
+          />
+          <button type="submit" className="btn btn-primary" disabled={!valid}>
+            Build my plan
+          </button>
         </div>
-
-        {/* 5-Pillar Live Readiness Meter */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-6">
-          {PILLAR_META.map((p) => {
-            const val = pillars[p.key];
-            return (
-              <div
-                key={p.key}
-                className="rounded-lg bg-obsidian/70 border border-borderSubtle p-3"
-              >
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="text-slate-300 font-medium">{p.label}</span>
-                  <span className="font-mono text-white">{val}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                  <div
-                    className={`h-full ${p.color} transition-all duration-300`}
-                    style={{ width: `${Math.min(100, val)}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {progress.xrayMode && (
-          <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs font-mono text-amber-200 flex flex-wrap items-center justify-between gap-2">
-            <span>
-              [X-RAY] Verifier Status:{" "}
-              {BENCHMARKS_REPORT.overall_passed ? "4/4 GATES PASSED" : "FAILED"} ·
-              Window {BENCHMARKS_REPORT.window_start_utc}..{BENCHMARKS_REPORT.window_end_utc} ·
-              Provenance Checked: {BENCHMARKS_REPORT.gates[3]?.checked_count ?? 0}
-            </span>
-            <Link
-              href="/benchmarks"
-              className="underline text-amber-300 hover:text-white"
+        <div className="mt-3 flex flex-wrap gap-2">
+          {presets.map(({ m, iso }) => (
+            <button
+              key={m}
+              type="button"
+              className={`btn ${value === iso ? "btn-on" : ""}`}
+              onClick={() => setValue(iso)}
             >
-              Inspect Full Benchmarks →
-            </Link>
-          </div>
-        )}
-      </section>
-
-      {/* Quick Launch Strip */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link
-          href="/timeline"
-          className="rounded-xl border border-borderSubtle bg-panel hover:border-cyan-500/50 p-4 transition-colors group"
-        >
-          <div className="text-xs font-mono text-cyan-400 mb-1">01 · DELTA TIMELINE</div>
-          <div className="font-semibold text-white group-hover:text-cyan-300 flex items-center justify-between">
-            Scrub 14 Months of Real History
-            <ArrowRight className="w-4 h-4" />
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            {progress.caughtUpEvents.length}/{TIMELINE.events.length} events marked Caught Up
-          </p>
-        </Link>
-
-        <Link
-          href="/labs"
-          className="rounded-xl border border-borderSubtle bg-panel hover:border-emerald-500/50 p-4 transition-colors group"
-        >
-          <div className="text-xs font-mono text-emerald-400 mb-1">02 · HANDS-ON WORKBENCH</div>
-          <div className="font-semibold text-white group-hover:text-emerald-300 flex items-center justify-between">
-            Sigma, YARA, Pivot & Triage Labs
-            <ArrowRight className="w-4 h-4" />
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            {progress.completedSigmaLabs.length + progress.completedYaraLabs.length}/12 Detection ·{" "}
-            {progress.completedPivotLabs.length}/8 Pivot ·{" "}
-            {Object.keys(progress.triageScores).length}/6 Triage
-          </p>
-        </Link>
-
-        <Link
-          href="/deck"
-          className="rounded-xl border border-borderSubtle bg-panel hover:border-amber-500/50 p-4 transition-colors group"
-        >
-          <div className="text-xs font-mono text-amber-400 mb-1">03 · FSRS RETENTION</div>
-          <div className="font-semibold text-white group-hover:text-amber-300 flex items-center justify-between">
-            Adaptive Spaced-Repetition Deck
-            <ArrowRight className="w-4 h-4" />
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            {Object.keys(progress.fsrsStates).length}/{FSRS_CARDS.length} cards reviewed ·{" "}
-            {progress.queuedReviewEvents.length} queued from timeline
-          </p>
-        </Link>
-      </section>
-
-      {/* 14-Day Structured Curriculum */}
-      <section className="space-y-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-cyan-400" />
-            14-Day Operational Ramp-Up Schedule
-          </h2>
-          <span className="text-xs font-mono text-slate-400">
-            Click circle to sign off each day
-          </span>
+              {m === 24 ? "2 years ago" : `${m} months ago`}
+            </button>
+          ))}
         </div>
+        <p id="away-help" className={`mt-4 text-sm ${valid ? "text-dim" : "text-alarm"}`}>
+          {valid
+            ? `That is ${awayLength(value, max)} away. You can change this later under Sources.`
+            : `Pick a date between ${formatDay(min)} and ${formatDay(max)}. Feed data in this build goes back two years.`}
+        </p>
+      </form>
+    </div>
+  );
+}
 
-        {phases.map((phase) => (
-          <div
-            key={phase}
-            className="rounded-xl border border-borderSubtle bg-panel overflow-hidden"
-          >
-            <div className="px-4 py-2.5 bg-panelAlt border-b border-borderSubtle text-xs font-mono uppercase tracking-wider text-cyan-300">
-              {phase}
-            </div>
-            <div className="divide-y divide-borderSubtle">
-              {FOURTEEN_DAY_PLAN.filter((d) => d.phase === phase).map((day) => {
-                const done = progress.completedDays.includes(day.day);
-                return (
-                  <div
-                    key={day.day}
-                    className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-800/30 transition-colors"
-                  >
-                    <div className="flex items-start gap-3">
-                      <button
-                        type="button"
-                        onClick={() => toggleDayComplete(day.day)}
-                        className="mt-0.5 text-slate-400 hover:text-emerald-400 transition-colors"
-                        aria-label={`Toggle Day ${day.day} complete`}
-                      >
-                        {done ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                        ) : (
-                          <Circle className="w-5 h-5" />
-                        )}
-                      </button>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">
-                            DAY {String(day.day).padStart(2, "0")}
-                          </span>
-                          <span
-                            className={`text-sm font-medium ${
-                              done ? "line-through text-slate-400" : "text-white"
-                            }`}
-                          >
-                            {day.title}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1">{day.focus}</p>
-                      </div>
-                    </div>
+function TodayPanel({ day, dueCount }: { day: PlanDay; dueCount: number }) {
+  const next = day.tasks.find((t) => !t.done) ?? day.tasks[0];
+  return (
+    <section aria-labelledby="today-title" className="sheet p-6 md:p-8">
+      <p className="text-sm text-dim">
+        Day {day.day} of 14, {day.stage.toLowerCase()}
+      </p>
+      <h1 id="today-title" className="mt-1 text-3xl font-semibold">
+        {day.title}
+      </h1>
+      <p className="mt-3 max-w-prose text-dim">{day.blurb}</p>
 
-                    <div className="flex items-center gap-3 self-end sm:self-center">
-                      <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {day.minutes}m
-                      </span>
-                      <Link
-                        href={day.href}
-                        className="px-3 py-1.5 rounded-md text-xs font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition-colors"
-                      >
-                        Launch
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+      <ul className="mt-6 divide-y divide-rule border-y border-rule">
+        {day.tasks.map((task) => (
+          <li key={task.id}>
+            <Link href={task.href} className="group flex items-center gap-3 py-3">
+              <Tick done={task.done} label={task.done ? "Done" : "To do"} />
+              <span className={`flex-1 group-hover:underline ${task.done ? "text-dim" : ""}`}>
+                {task.label}
+              </span>
+              {task.count && (
+                <span className="ref text-sm text-dim">
+                  {task.count[0]}/{task.count[1]}
+                </span>
+              )}
+            </Link>
+          </li>
         ))}
+      </ul>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Link href={next.href} className="btn btn-primary">
+          {day.tasks.some((t) => t.done || (t.count && t.count[0] > 0)) ? "Continue" : "Start"} day{" "}
+          {day.day}
+        </Link>
+        {dueCount > 0 && (
+          <Link href="/review/" className="btn">
+            Review {dueCount} due card{dueCount === 1 ? "" : "s"}
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Finished({ dueCount }: { dueCount: number }) {
+  return (
+    <section className="sheet p-6 md:p-8">
+      <h1 className="text-3xl font-semibold">
+        <span className="marked">All 14 days done.</span>
+      </h1>
+      <p className="mt-3 max-w-prose text-dim">
+        You have read the short list, worked every lab and passed every drill. Keep the review
+        cards going for a few weeks so it stays with you, and come back to the briefing when
+        the feed data refreshes.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/review/" className="btn btn-primary">
+          {dueCount > 0 ? `Review ${dueCount} due cards` : "Open review"}
+        </Link>
+        <Link href="/briefing/" className="btn">
+          Read the rest of the briefing
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export default function TodayPage() {
+  const { ready, progress, plan, today, awayStart, windowItems, dueCards } = useProgress();
+  if (!ready) return <Loading />;
+  if (!progress.awayStart) return <Welcome />;
+
+  const caught = new Set(progress.caughtUp);
+  const caughtCount = windowItems.filter((i) => caught.has(i.id)).length;
+  const kevCount = windowItems.filter((i) => i.kind === "kev").length;
+  const ransomware = windowItems.filter((i) => i.ransomware).length;
+  const day = plan.find((d) => d.day === today);
+  const stages = ["Catch up", "Pivot", "Detect", "Triage"] as const;
+
+  return (
+    <div className="space-y-12">
+      {day ? <TodayPanel day={day} dueCount={dueCards.length} /> : <Finished dueCount={dueCards.length} />}
+
+      <section aria-labelledby="gap-title">
+        <div className="mb-5 flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between">
+          <h2 id="gap-title" className="text-xl font-semibold">
+            {awayLength(awayStart, BRIEFING.coverage_end)} away, {windowItems.length} changes
+          </h2>
+          <p className="text-sm text-dim">
+            {kevCount} exploited vulnerabilities ({ransomware} ransomware-linked) and{" "}
+            {windowItems.length - kevCount} ATT&amp;CK additions.{" "}
+            <span className="marked text-ink">{caughtCount} caught up</span>
+          </p>
+        </div>
+        <GapRuler />
+        <p className="mt-3 text-sm text-dim">
+          Each column is a month. Select one to read what was added.
+        </p>
+      </section>
+
+      <section aria-labelledby="plan-title">
+        <h2 id="plan-title" className="text-xl font-semibold">
+          The 14 days
+        </h2>
+        <p className="mt-1 max-w-prose text-sm text-dim">
+          Days tick themselves off as you do the work. You can jump ahead, and nothing breaks if
+          you skip a day.
+        </p>
+        <div className="mt-5 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
+          {stages.map((stage) => (
+            <div key={stage} className="min-w-0">
+              <h3 className="border-b border-ink pb-1.5 text-sm font-semibold">{stage}</h3>
+              <ol>
+                {plan
+                  .filter((d) => d.stage === stage)
+                  .map((d) => {
+                    const doneTasks = d.tasks.filter((t) => t.done).length;
+                    const isToday = d.day === today;
+                    const href = (d.tasks.find((t) => !t.done) ?? d.tasks[0]).href;
+                    return (
+                      <li key={d.day} className="border-b border-rule">
+                        <Link href={href} className="group flex items-center gap-3 py-2.5">
+                          <Tick done={d.done} label={d.done ? "Done" : undefined} />
+                          <span className="ref w-6 text-sm text-dim">{d.day}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm group-hover:underline">
+                            <span className={isToday ? "font-semibold" : ""}>{d.title}</span>
+                            {isToday && <span className="ml-2 text-xs text-dim">today</span>}
+                          </span>
+                          <span className="ref text-xs text-dim">
+                            {doneTasks}/{d.tasks.length}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+              </ol>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

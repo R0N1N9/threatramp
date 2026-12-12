@@ -1,13 +1,112 @@
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: dark;
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-mat font-sans text-base text-ink antialiased;
+    font-feature-settings: "tnum" 0;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    font-variation-settings: "opsz" 48;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid theme("colors.link");
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  ::selection {
+    background: theme("colors.marker");
+  }
+  code,
+  pre,
+  .ref {
+    @apply font-mono;
+    font-size: 0.875em;
+  }
 }
 
-body {
-  background-color: #070b14;
-  color: #f1f5f9;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+@layer components {
+  .sheet {
+    @apply rounded-lg border border-rule bg-sheet;
+  }
+  .btn {
+    @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 rounded-md border border-ink/25 bg-sheet px-3.5 py-1.5 text-sm font-medium text-ink transition-colors;
+  }
+  .btn:hover:not(:disabled) {
+    @apply border-ink/60;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-45;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-sheet;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #24333f;
+  }
+  .btn-quiet {
+    @apply border-transparent bg-transparent text-dim;
+  }
+  .btn-quiet:hover:not(:disabled) {
+    @apply border-transparent bg-ink/5 text-ink;
+  }
+  .btn-on {
+    @apply border-ink/60 bg-marker;
+  }
+  .field {
+    @apply min-h-[2.5rem] rounded-md border border-ink/25 bg-sheet px-3 py-1.5 text-sm text-ink;
+  }
+  .field::placeholder {
+    @apply text-dim;
+  }
+  /* Highlighter stroke behind text: marks something the user has caught up on. */
+  .marked {
+    background: linear-gradient(
+      to top,
+      transparent 6%,
+      theme("colors.marker") 6%,
+      theme("colors.marker") 88%,
+      transparent 88%
+    );
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.15em;
+    margin: 0 -0.15em;
+  }
+  .lnk {
+    @apply text-link underline decoration-link/40 underline-offset-2;
+  }
+  .lnk:hover {
+    @apply decoration-link;
+  }
+  .label {
+    @apply text-xs font-medium text-dim;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

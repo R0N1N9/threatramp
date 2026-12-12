@@ -132,6 +132,27 @@ def _match_field_clause(event: dict[str, Any], raw_key: str, expected: Any) -> b
     return _match_single_value(actual, expected, modifiers)
 
 
+SIGMA_MODIFIERS = ("contains", "startswith", "endswith", "all", "re", "cidr")
+
+
+def _validate_sigma_selection(name: str, selection: Any) -> None:
+    """Raise ValueError for anything this evaluator would otherwise silently mis-grade."""
+    if isinstance(selection, dict):
+        for raw_key in selection:
+            for mod in str(raw_key).split("|")[1:]:
+                if mod.lower() not in SIGMA_MODIFIERS:
+                    raise ValueError(
+                        f"Modifier '|{mod}' in '{name}' is not supported by this lab grader. "
+                        f"Supported: {', '.join('|' + m for m in SIGMA_MODIFIERS)}."
+                    )
+    elif isinstance(selection, list):
+        for item in selection:
+            if isinstance(item, dict):
+                _validate_sigma_selection(name, item)
+    else:
+        raise ValueError(f"Selection '{name}' must be a mapping or a list.")
+
+
 def _eval_sigma_selection(event: dict[str, Any], selection: Any) -> bool:
     if isinstance(selection, dict):
         return all(_match_field_clause(event, k, v) for k, v in selection.items())
@@ -306,6 +327,12 @@ def evaluate_sigma_rule(
             valid_syntax=False, syntax_error="Sigma 'detection' block must define at least one selection."
         )
 
+    try:
+        for sel_name, sel in selections.items():
+            _validate_sigma_selection(str(sel_name), sel)
+    except ValueError as exc:
+        return RuleEvalSummary(valid_syntax=False, syntax_error=str(exc))
+
     tokens = _tokenize_bool_expr(condition)
 
     results: list[FixtureEvalResult] = []
@@ -381,6 +408,7 @@ class _YaraStringDef:
     nocase: bool = False
     wide: bool = False
     ascii: bool = True
+    fullword: bool = False
 
 
 @dataclass
@@ -390,10 +418,77 @@ class _ParsedYaraRule:
     condition: str
 
 
+YARA_TEXT_MODIFIERS = ("ascii", "wide", "nocase", "fullword", "private")
+
+
+def _strip_yara_comments(text: str) -> str:
+    """Remove // and /* */ comments, leaving quoted strings and /regex/ strings intact."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    in_string = False
+    in_regex = False
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_string or in_regex:
+            out.append(ch)
+            if ch == "\\" and nxt:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == "\n" or (in_string and ch == '"') or (in_regex and ch == "/"):
+                in_string = in_regex = False
+            i += 1
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch == "/" and nxt == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        elif ch == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        elif ch == "/" and "".join(out).rstrip().endswith("="):
+            in_regex = True
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _unescape_yara_text(raw: str) -> str:
+    def repl(m: re.Match[str]) -> str:
+        esc = m.group(1)
+        if esc[0] == "x":
+            return chr(int(esc[1:], 16))
+        return {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\"}[esc]
+
+    return re.sub(r'\\(x[0-9A-Fa-f]{2}|[ntr"\\])', repl, raw)
+
+
+def _hex_pattern_to_regex(name: str, body: str) -> str:
+    """Translate a YARA hex string into a regex over ' XX XX XX' normalised sample bytes."""
+    if "(" in body or "|" in body:
+        raise ValueError(f"{name}: hex alternatives ( A | B ) are not supported by this lab grader.")
+    parts: list[str] = []
+    for tok in re.findall(r"\[[^\]]*\]|\S+", body.upper()):
+        m_jump = re.fullmatch(r"\[\s*(\d+)\s*(?:(-)\s*(\d*)\s*)?\]", tok)
+        if m_jump:
+            low, dash, high = m_jump.groups()
+            quant = f"{{{low}}}" if not dash else f"{{{low},{high}}}"
+            parts.append(f"(?: [0-9A-F]{{2}}){quant}")
+        elif re.fullmatch(r"[0-9A-F?]{2}", tok):
+            parts.append(" " + tok.replace("?", "[0-9A-F]"))
+        else:
+            raise ValueError(f"{name}: '{tok}' is not a valid hex byte, wildcard or jump.")
+    if not parts:
+        raise ValueError(f"{name}: empty hex string.")
+    return "".join(parts) + "(?= |$)"
+
+
 def _parse_yara_rule(rule_text: str) -> _ParsedYaraRule:
-    # Strip // and /* */ comments
-    cleaned = re.sub(r"/\*.*?\*/", "", rule_text, flags=re.DOTALL)
-    cleaned = re.sub(r"//[^\n]*", "", cleaned)
+    cleaned = _strip_yara_comments(rule_text)
 
     m_rule = re.search(r"\brule\s+([A-Za-z_][A-Za-z0-9_]*)[^{]*\{(.*)\}\s*$", cleaned, flags=re.DOTALL)
     if not m_rule:
@@ -402,40 +497,44 @@ def _parse_yara_rule(rule_text: str) -> _ParsedYaraRule:
     rule_name = m_rule.group(1)
     body = m_rule.group(2)
 
-    m_cond = re.search(r"\bcondition\s*:\s*(.+)$", body, flags=re.DOTALL)
+    m_cond = re.search(r"(?:^|\n)\s*condition\s*:\s*(.+)$", body, flags=re.DOTALL)
     if not m_cond:
-        raise ValueError("YARA rule must include a 'condition:' section")
+        raise ValueError("YARA rule must include a 'condition:' section on its own line")
     condition = " ".join(m_cond.group(1).strip().split())
 
     strings: dict[str, _YaraStringDef] = {}
-    m_strings = re.search(r"\bstrings\s*:(.*?)\bcondition\s*:", body, flags=re.DOTALL)
+    m_strings = re.search(r"(?:^|\n)\s*strings\s*:(.*?)\n\s*condition\s*:", body, flags=re.DOTALL)
     if m_strings:
-        strings_block = m_strings.group(1)
-        for line in strings_block.splitlines():
+        for line in m_strings.group(1).splitlines():
             line = line.strip()
             if not line:
                 continue
             m_str = re.match(r'^(\$[A-Za-z0-9_]+)\s*=\s*"((?:\\.|[^"\\])*)"(.*)$', line)
             if m_str:
                 name, raw_val, mods = m_str.groups()
-                val = raw_val.replace('\\"', '"').replace("\\\\", "\\")
                 mod_tokens = set(mods.lower().split())
+                unknown = sorted(mod_tokens - set(YARA_TEXT_MODIFIERS))
+                if unknown:
+                    raise ValueError(
+                        f"{name}: modifier '{unknown[0]}' is not supported by this lab grader. "
+                        f"Supported: {', '.join(YARA_TEXT_MODIFIERS)}."
+                    )
                 has_wide = "wide" in mod_tokens
-                has_ascii = "ascii" in mod_tokens or not has_wide
                 strings[name] = _YaraStringDef(
                     name=name,
                     kind="text",
-                    value=val,
+                    value=_unescape_yara_text(raw_val),
                     nocase="nocase" in mod_tokens,
                     wide=has_wide,
-                    ascii=has_ascii,
+                    ascii="ascii" in mod_tokens or not has_wide,
+                    fullword="fullword" in mod_tokens,
                 )
                 continue
             m_hex = re.match(r"^(\$[A-Za-z0-9_]+)\s*=\s*\{([^}]+)\}\s*$", line)
             if m_hex:
                 name, hex_val = m_hex.groups()
                 strings[name] = _YaraStringDef(
-                    name=name, kind="hex", value=" ".join(hex_val.upper().split())
+                    name=name, kind="hex", value=_hex_pattern_to_regex(name, hex_val)
                 )
                 continue
             m_re = re.match(r"^(\$[A-Za-z0-9_]+)\s*=\s*/((?:\\.|[^/\\])+)/([a-z]*)(.*)$", line)
@@ -454,31 +553,29 @@ def _parse_yara_rule(rule_text: str) -> _ParsedYaraRule:
     return _ParsedYaraRule(name=rule_name, strings=strings, condition=condition)
 
 
+def _count_text(hay: str, sdef: _YaraStringDef) -> int:
+    if not sdef.value:
+        return 0
+    pattern = re.escape(sdef.value)
+    if sdef.fullword:
+        pattern = f"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])"
+    return len(re.findall(pattern, hay, flags=re.IGNORECASE if sdef.nocase else 0))
+
+
 def _count_yara_string_matches(sdef: _YaraStringDef, sample: YaraSampleFixture) -> int:
     if sdef.kind == "text":
         count = 0
         if sdef.ascii:
-            hay = sample.strings_blob.lower() if sdef.nocase else sample.strings_blob
-            needle = sdef.value.lower() if sdef.nocase else sdef.value
-            if needle:
-                count += hay.count(needle)
+            count += _count_text(sample.strings_blob, sdef)
         if sdef.wide:
-            wide_blob = "\n".join(sample.wide_strings)
-            hay_w = wide_blob.lower() if sdef.nocase else wide_blob
-            needle_w = sdef.value.lower() if sdef.nocase else sdef.value
-            if needle_w:
-                count += hay_w.count(needle_w)
+            count += _count_text("\n".join(sample.wide_strings), sdef)
         return count
 
     if sdef.kind == "hex":
-        # Convert space-separated hex pattern with ?? wildcards into regex over normalized hex tokens
-        sample_hex = " ".join(sample.hex_bytes.upper().split())
-        if not sample_hex:
+        tokens = sample.hex_bytes.upper().split()
+        if not tokens:
             return 0
-        pat_tokens = sdef.value.split()
-        regex_parts = ["[0-9A-F]{2}" if tok == "??" else re.escape(tok) for tok in pat_tokens]
-        regex = r"(?:^| )" + " ".join(regex_parts) + r"(?: |$)"
-        return len(re.findall(regex, sample_hex))
+        return len(re.findall(sdef.value, " " + " ".join(tokens)))
 
     if sdef.kind == "regex":
         flags = re.IGNORECASE if sdef.nocase else 0

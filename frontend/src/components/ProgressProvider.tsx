@@ -1,201 +1,187 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
-  FSRS_CARDS,
-  PIVOT_LABS,
-  SIGMA_LABS,
-  TIMELINE,
-  TRIAGE_DRILLS,
-  YARA_LABS,
+  BRIEFING,
+  ITEM_BY_ID,
+  STUDY_NOTES,
+  cardFromItem,
 } from "@/lib/curriculum";
-import { INITIAL_FSRS_STATE, scheduleReview } from "@/lib/fsrs";
+import { monthsBefore } from "@/lib/dates";
+import { NEW_CARD, reviewAt, type Rating } from "@/lib/fsrs";
+import { buildPlan, currentDay, type PlanDay } from "@/lib/plan";
 import {
   DEFAULT_PROGRESS,
-  exportProgressJson,
   loadProgress,
-  parseImportedProgress,
+  parseBackup,
   saveProgress,
   type UserProgress,
 } from "@/lib/storage";
+import type { BriefingItem, ReviewCard } from "@/lib/types";
 
-export interface PillarScores {
-  landscapeDelta: number;
-  infraPivoting: number;
-  sigmaYara: number;
-  attackMapping: number;
-  triageBriefing: number;
-  overall: number;
-}
+export const DEFAULT_AWAY_MONTHS = 14;
+export const SUGGESTED_AWAY_START = monthsBefore(BRIEFING.coverage_end, DEFAULT_AWAY_MONTHS);
+/** Cards due within this many minutes count as due in the current sitting. */
+const SITTING_MINUTES = 15;
 
 interface ProgressContextValue {
   progress: UserProgress;
-  hydrated: boolean;
-  pillars: PillarScores;
-  toggleXray: () => void;
-  toggleCaughtUp: (eventId: string) => void;
-  toggleQueueReview: (eventId: string) => void;
-  markSigmaComplete: (labId: string) => void;
-  markYaraComplete: (labId: string) => void;
-  markPivotComplete: (labId: string) => void;
-  recordTriageScore: (drillId: string, scorePct: number) => void;
-  reviewCard: (cardId: string, rating: 1 | 2 | 3 | 4) => void;
-  toggleDayComplete: (day: number) => void;
+  /** False until the saved progress has been read from the browser. */
+  ready: boolean;
+  saveFailed: boolean;
+  awayStart: string;
+  windowItems: BriefingItem[];
+  plan: PlanDay[];
+  today: number;
+  /** Cards the user has unlocked so far. */
+  cards: ReviewCard[];
+  dueCards: ReviewCard[];
+  nextDueIso: string | null;
+  setAwayStart: (iso: string) => void;
+  setCaughtUp: (ids: string[], value: boolean) => void;
+  toggleReview: (id: string) => void;
+  completeLab: (kind: "sigma" | "yara" | "pivot", id: string) => void;
+  recordTriage: (id: string, scorePct: number) => void;
+  rateCard: (id: string, rating: Rating) => void;
+  saveDraft: (labId: string, text: string | null) => void;
   exportBackup: () => string;
   importBackup: (raw: string) => void;
-  resetProgress: () => void;
+  reset: () => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
 export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState<UserProgress>(DEFAULT_PROGRESS);
-  const [hydrated, setHydrated] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const loaded = useRef(false);
 
   useEffect(() => {
     setProgress(loadProgress());
-    setHydrated(true);
+    loaded.current = true;
+    setReady(true);
   }, []);
 
-  const update = (fn: (prev: UserProgress) => UserProgress) => {
-    setProgress((prev) => {
-      const next = fn(prev);
-      saveProgress(next);
-      return next;
-    });
-  };
+  // Persist after every change, never before the saved state has been read.
+  useEffect(() => {
+    if (!loaded.current || !ready) return;
+    setSaveFailed(!saveProgress(progress));
+  }, [progress, ready]);
 
-  const pillars = useMemo<PillarScores>(() => {
-    const landscapeDelta = Math.round(
-      (progress.caughtUpEvents.length / Math.max(1, TIMELINE.events.length)) * 100
-    );
-    const infraPivoting = Math.round(
-      (progress.completedPivotLabs.length / Math.max(1, PIVOT_LABS.length)) * 100
-    );
-    const sigmaYara = Math.round(
-      ((progress.completedSigmaLabs.length + progress.completedYaraLabs.length) /
-        Math.max(1, SIGMA_LABS.length + YARA_LABS.length)) *
-        100
-    );
+  // Keep "due" fresh while a tab stays open.
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
-    const attackCards = FSRS_CARDS.filter((c) => c.deck === "attack_delta");
-    const reviewedAttack = attackCards.filter(
-      (c) => (progress.fsrsStates[c.id]?.reps ?? 0) > 0
-    ).length;
-    const attackMapping = Math.round(
-      (reviewedAttack / Math.max(1, attackCards.length)) * 100
-    );
+  const awayStart = progress.awayStart ?? SUGGESTED_AWAY_START;
 
-    const triageScores = Object.values(progress.triageScores);
-    const triageBriefing =
-      triageScores.length === 0
-        ? 0
-        : Math.round(
-            triageScores.reduce((a, b) => a + b, 0) /
-              Math.max(1, TRIAGE_DRILLS.length)
-          );
+  const windowItems = useMemo(
+    () => BRIEFING.items.filter((i) => i.date >= awayStart),
+    [awayStart]
+  );
 
-    const overall = Math.round(
-      (landscapeDelta + infraPivoting + sigmaYara + attackMapping + triageBriefing) / 5
-    );
-    return {
-      landscapeDelta,
-      infraPivoting,
-      sigmaYara,
-      attackMapping,
-      triageBriefing,
-      overall,
+  const plan = useMemo(() => buildPlan(progress, windowItems), [progress, windowItems]);
+  const today = currentDay(plan);
+
+  const cards = useMemo<ReviewCard[]>(() => {
+    const queued = progress.reviewQueue
+      .map((id) => ITEM_BY_ID.get(id))
+      .filter((i): i is BriefingItem => Boolean(i))
+      .map(cardFromItem);
+    // Study notes unlock as the plan advances, a few per day from day 2.
+    const unlocked = STUDY_NOTES.filter((c) => c.day_introduced - 2 <= today);
+    return [...queued, ...unlocked];
+  }, [progress.reviewQueue, today]);
+
+  const { dueCards, nextDueIso } = useMemo(() => {
+    const dueAt = (c: ReviewCard) => {
+      const st = progress.cards[c.id];
+      return st?.due_iso ? new Date(st.due_iso).getTime() : 0;
     };
-  }, [progress]);
+    const strict = cards.filter((c) => dueAt(c) <= now);
+    const soon = cards.filter(
+      (c) => dueAt(c) > now && dueAt(c) <= now + SITTING_MINUTES * 60_000
+    );
+    // Relearning cards only jump the queue once nothing else is waiting.
+    const due = (strict.length > 0 ? strict : soon).sort(
+      (a, b) => dueAt(a) - dueAt(b) || a.day_introduced - b.day_introduced
+    );
+    const later = cards
+      .map(dueAt)
+      .filter((t) => t > now)
+      .sort((a, b) => a - b)[0];
+    return { dueCards: due, nextDueIso: later ? new Date(later).toISOString() : null };
+  }, [cards, progress.cards, now]);
+
+  const update = useCallback((fn: (prev: UserProgress) => UserProgress) => {
+    setProgress(fn);
+    setNow(Date.now());
+  }, []);
 
   const value: ProgressContextValue = {
     progress,
-    hydrated,
-    pillars,
-    toggleXray: () => update((p) => ({ ...p, xrayMode: !p.xrayMode })),
-    toggleCaughtUp: (eventId) =>
-      update((p) => ({
-        ...p,
-        caughtUpEvents: p.caughtUpEvents.includes(eventId)
-          ? p.caughtUpEvents.filter((id) => id !== eventId)
-          : [...p.caughtUpEvents, eventId],
-      })),
-    toggleQueueReview: (eventId) =>
-      update((p) => ({
-        ...p,
-        queuedReviewEvents: p.queuedReviewEvents.includes(eventId)
-          ? p.queuedReviewEvents.filter((id) => id !== eventId)
-          : [...p.queuedReviewEvents, eventId],
-      })),
-    markSigmaComplete: (labId) =>
-      update((p) => ({
-        ...p,
-        completedSigmaLabs: p.completedSigmaLabs.includes(labId)
-          ? p.completedSigmaLabs
-          : [...p.completedSigmaLabs, labId],
-      })),
-    markYaraComplete: (labId) =>
-      update((p) => ({
-        ...p,
-        completedYaraLabs: p.completedYaraLabs.includes(labId)
-          ? p.completedYaraLabs
-          : [...p.completedYaraLabs, labId],
-      })),
-    markPivotComplete: (labId) =>
-      update((p) => ({
-        ...p,
-        completedPivotLabs: p.completedPivotLabs.includes(labId)
-          ? p.completedPivotLabs
-          : [...p.completedPivotLabs, labId],
-      })),
-    recordTriageScore: (drillId, scorePct) =>
-      update((p) => ({
-        ...p,
-        triageScores: {
-          ...p.triageScores,
-          [drillId]: Math.max(p.triageScores[drillId] ?? 0, scorePct),
-        },
-      })),
-    reviewCard: (cardId, rating) =>
+    ready,
+    saveFailed,
+    awayStart,
+    windowItems,
+    plan,
+    today,
+    cards,
+    dueCards,
+    nextDueIso,
+    setAwayStart: (iso) => update((p) => ({ ...p, awayStart: iso })),
+    setCaughtUp: (ids, on) =>
       update((p) => {
-        const curr = p.fsrsStates[cardId] ?? INITIAL_FSRS_STATE;
-        const elapsedDays = curr.last_review_iso
-          ? Math.max(
-              0,
-              (Date.now() - new Date(curr.last_review_iso).getTime()) / 86400_000
-            )
-          : 0;
-        const next = scheduleReview(curr, rating, elapsedDays);
-        return {
-          ...p,
-          fsrsStates: {
-            ...p.fsrsStates,
-            [cardId]: next,
-          },
-        };
+        const set = new Set(p.caughtUp);
+        ids.forEach((id) => (on ? set.add(id) : set.delete(id)));
+        return { ...p, caughtUp: [...set] };
       }),
-    toggleDayComplete: (day) =>
+    toggleReview: (id) =>
       update((p) => ({
         ...p,
-        completedDays: p.completedDays.includes(day)
-          ? p.completedDays.filter((d) => d !== day)
-          : [...p.completedDays, day].sort((a, b) => a - b),
+        reviewQueue: p.reviewQueue.includes(id)
+          ? p.reviewQueue.filter((x) => x !== id)
+          : [...p.reviewQueue, id],
       })),
-    exportBackup: () => exportProgressJson(progress),
-    importBackup: (raw) => {
-      const next = parseImportedProgress(raw);
-      saveProgress(next);
-      setProgress(next);
-    },
-    resetProgress: () => {
-      saveProgress(DEFAULT_PROGRESS);
-      setProgress(DEFAULT_PROGRESS);
-    },
+    completeLab: (kind, id) =>
+      update((p) => {
+        const key = kind === "sigma" ? "sigmaDone" : kind === "yara" ? "yaraDone" : "pivotDone";
+        return p[key].includes(id) ? p : { ...p, [key]: [...p[key], id] };
+      }),
+    recordTriage: (id, scorePct) =>
+      update((p) => ({
+        ...p,
+        triageScores: { ...p.triageScores, [id]: Math.max(p.triageScores[id] ?? 0, scorePct) },
+      })),
+    rateCard: (id, rating) =>
+      update((p) => ({
+        ...p,
+        cards: { ...p.cards, [id]: reviewAt(p.cards[id] ?? NEW_CARD, rating, new Date()) },
+      })),
+    saveDraft: (labId, text) =>
+      update((p) => {
+        const drafts = { ...p.ruleDrafts };
+        if (text === null) delete drafts[labId];
+        else drafts[labId] = text;
+        return { ...p, ruleDrafts: drafts };
+      }),
+    exportBackup: () => JSON.stringify(progress, null, 2),
+    importBackup: (raw) => update(() => parseBackup(raw)),
+    reset: () => update(() => DEFAULT_PROGRESS),
   };
 
-  return (
-    <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
-  );
+  return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }
 
 export function useProgress() {

@@ -1,0 +1,1028 @@
+[
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "title: Detect ClickFix Run Dialog Execution\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection_parent:\n    ParentImage|endswith: '\\explorer.exe'\n  selection_ps:\n    Image|endswith: '\\powershell.exe'\n    CommandLine|contains:\n      - 'http://'\n      - 'https://'\n    CommandLine|contains|all:\n      - 'iex'\n  selection_mshta:\n    Image|endswith: '\\mshta.exe'\n    CommandLine|contains:\n      - 'http://'\n      - 'https://'\n  filter_benign:\n    CommandLine|contains:\n      - 'intranet.corp.local'\n      - 'Update-Help'\n  condition: selection_parent and (selection_ps or selection_mshta) and not filter_benign\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "title: Detect ClickFix Run Dialog Execution\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection_parent:\n    ParentImage|endswith: '\\explorer.exe'\n  selection_img:\n    Image|endswith:\n      - '\\powershell.exe'\n      - '\\mshta.exe'\n  # TODO: Add CommandLine filter for remote execution and exclude benign IT scripts\n  condition: selection_parent and selection_img\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "detection:\n  sel:\n    CommandLine|contains: 'http'\n  condition: sel",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "detection:\n  sel:\n    CommandLine|base64offset|contains: 'a'\n  condition: sel",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "detection:\n  sel:\n    Image|endswith:\n      - '\\\\powershell.exe'\n      - '\\\\mshta.exe'\n  condition: 1 of sel*",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "detection:\n  keywords:\n    - ''\n  condition: keywords",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "detection:\n  sel:\n    Image: '*'\n  condition: sel and not missing",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-01-clickfix-runmru",
+  "rule": "title: nothing here",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "title: SharePoint ToolShell Exploitation Attempt\nlogsource:\n  category: webserver\n  product: iis\ndetection:\n  selection_exploit:\n    cs_method: 'POST'\n    cs_uri_stem|contains: '/_layouts/15/ToolPane.aspx'\n    cs_Referer|contains: '/_layouts/SignOut.aspx'\n  filter_internal:\n    c_ip|cidr: '10.0.0.0/8'\n  condition: selection_exploit and not filter_internal\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "title: SharePoint ToolShell Exploitation Attempt\nlogsource:\n  category: webserver\n  product: iis\ndetection:\n  selection_uri:\n    cs_uri_stem|contains: 'ToolPane.aspx'\n  # TODO: Restrict to POST requests with SignOut.aspx referer and exclude internal RFC1918 admins\n  condition: selection_uri\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "detection:\n  sel:\n    CommandLine|contains: 'http'\n  condition: sel",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "detection:\n  sel:\n    CommandLine|base64offset|contains: 'a'\n  condition: sel",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "detection:\n  sel:\n    Image|endswith:\n      - '\\\\powershell.exe'\n      - '\\\\mshta.exe'\n  condition: 1 of sel*",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "detection:\n  keywords:\n    - ''\n  condition: keywords",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "detection:\n  sel:\n    Image: '*'\n  condition: sel and not missing",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-02-sharepoint-toolshell",
+  "rule": "title: nothing here",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "title: Next.js Middleware Authorization Bypass\nlogsource:\n  category: webserver\n  product: proxy\ndetection:\n  selection_header:\n    http_header_x_middleware_subrequest|contains: 'middleware'\n  selection_path:\n    cs_uri_stem|startswith:\n      - '/api/admin'\n      - '/dashboard'\n  filter_loopback:\n    c_ip|cidr: '127.0.0.0/8'\n  condition: selection_header and selection_path and not filter_loopback\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "title: Next.js Middleware Authorization Bypass\nlogsource:\n  category: webserver\n  product: proxy\ndetection:\n  selection_header:\n    http_header_x_middleware_subrequest|contains: 'middleware'\n  # TODO: Filter out internal loopback/edge health probes\n  condition: selection_header\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "detection:\n  sel:\n    CommandLine|contains: 'http'\n  condition: sel",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "detection:\n  sel:\n    CommandLine|base64offset|contains: 'a'\n  condition: sel",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "detection:\n  sel:\n    Image|endswith:\n      - '\\\\powershell.exe'\n      - '\\\\mshta.exe'\n  condition: 1 of sel*",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "detection:\n  keywords:\n    - ''\n  condition: keywords",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "detection:\n  sel:\n    Image: '*'\n  condition: sel and not missing",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-03-nextjs-middleware-bypass",
+  "rule": "title: nothing here",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "title: Unauthorized Cloudflared Tunnel Execution\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection_flags:\n    CommandLine|contains: 'tunnel'\n    CommandLine|contains|all:\n      - '--no-autoupdate'\n  selection_quick:\n    CommandLine|contains|all:\n      - 'tunnel'\n      - '--url'\n  selection_token:\n    CommandLine|contains|all:\n      - 'tunnel'\n      - 'run'\n      - '--token'\n  filter_approved:\n    Image|startswith: 'C:\\Program Files\\cloudflared\\'\n  condition: (selection_flags or selection_quick or selection_token) and not filter_approved\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "title: Unauthorized Cloudflared Tunnel Execution\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection_cmd:\n    CommandLine|contains: 'tunnel'\n  # TODO: Match cloudflared tunnel flags and exclude approved Program Files path\n  condition: selection_cmd\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "detection:\n  sel:\n    CommandLine|contains: 'http'\n  condition: sel",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "detection:\n  sel:\n    CommandLine|base64offset|contains: 'a'\n  condition: sel",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "detection:\n  sel:\n    Image|endswith:\n      - '\\\\powershell.exe'\n      - '\\\\mshta.exe'\n  condition: 1 of sel*",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "detection:\n  keywords:\n    - ''\n  condition: keywords",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "detection:\n  sel:\n    Image: '*'\n  condition: sel and not missing",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-04-rmm-cloudflared-tunnel",
+  "rule": "title: nothing here",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "title: Suspicious Entra ID Device-Code Sign-In\nlogsource:\n  category: authentication\n  product: azure\ndetection:\n  selection_proto:\n    authenticationProtocol: 'deviceCode'\n    status_errorCode: 0\n    deviceDetail_isCompliant: false\n  filter_rooms:\n    userPrincipalName|startswith: 'confroom-'\n  condition: selection_proto and not filter_rooms\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "title: Suspicious Entra ID Device-Code Sign-In\nlogsource:\n  category: authentication\n  product: azure\ndetection:\n  selection_proto:\n    authenticationProtocol: 'deviceCode'\n  # TODO: Require successful sign-in on non-compliant device and exclude conference rooms\n  condition: selection_proto\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "detection:\n  sel:\n    CommandLine|contains: 'http'\n  condition: sel",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "detection:\n  sel:\n    CommandLine|base64offset|contains: 'a'\n  condition: sel",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "detection:\n  sel:\n    Image|endswith:\n      - '\\\\powershell.exe'\n      - '\\\\mshta.exe'\n  condition: 1 of sel*",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "detection:\n  keywords:\n    - ''\n  condition: keywords",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "detection:\n  sel:\n    Image: '*'\n  condition: sel and not missing",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-05-entra-device-code",
+  "rule": "title: nothing here",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "title: Sudo Chroot Privilege Escalation Attempt\nlogsource:\n  category: process_creation\n  product: linux\ndetection:\n  selection_sudo:\n    Image|endswith: '/sudo'\n    CommandLine|contains:\n      - ' -R '\n      - '--chroot'\n  selection_writable:\n    CommandLine|contains:\n      - '/tmp/'\n      - '/dev/shm/'\n  filter_root:\n    User: 'root'\n  condition: selection_sudo and selection_writable and not filter_root\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "title: Sudo Chroot Privilege Escalation Attempt\nlogsource:\n  category: process_creation\n  product: linux\ndetection:\n  selection_sudo:\n    Image|endswith: '/sudo'\n  # TODO: Match -R / --chroot targeting /tmp/ or /dev/shm/ and exclude root uid 0\n  condition: selection_sudo\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "detection:\n  sel:\n    CommandLine|contains: 'http'\n  condition: sel",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "detection:\n  sel:\n    CommandLine|base64offset|contains: 'a'\n  condition: sel",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "detection:\n  sel:\n    Image|endswith:\n      - '\\\\powershell.exe'\n      - '\\\\mshta.exe'\n  condition: 1 of sel*",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "detection:\n  keywords:\n    - ''\n  condition: keywords",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "detection:\n  sel:\n    Image: '*'\n  condition: sel and not missing",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "sigma",
+  "lab_id": "sigma-06-sudo-chroot-lpe",
+  "rule": "title: nothing here",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule Detect_Lumma_Stealer {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Lumma Stealer\"\n    strings:\n        $c2_1 = \"act=life\" ascii\n        $c2_2 = \"lumma_id=\" ascii nocase\n        $c2_3 = \"/api/v1/gate\" ascii\n        $tgt1 = \"Local Extension Settings\" ascii\n        $tgt2 = \"Login Data\" ascii\n    condition:\n        uint16(0) == 0x5A4D and filesize < 5MB and 2 of ($c2_*) and any of ($tgt*)\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule Detect_Lumma_Stealer {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Lumma Stealer\"\n    strings:\n        $s1 = \"Login Data\" ascii\n        // TODO: Add Lumma-specific C2 telemetry strings and filesize/PE header checks\n    condition:\n        $s1\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\"\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\" // trailing comment\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $h = { 4D 5A [0-4] ?? }\n condition:\n  $h\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $h = { 4D ZZ }\n condition:\n  $h\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $a = \"COUNTER\" fullword nocase\n condition:\n  #a >= 1 and filesize < 10MB\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $a = \"x\" xor\n condition:\n  $a\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n condition:\n  filesize > 0\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "rule A {\n strings:\n  $a = \"x\"\n condition:\n  $b\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-01-lumma-stealer",
+  "rule": "not a rule",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule Detect_Latrodectus_Loader {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Latrodectus\"\n    strings:\n        $cfg1 = \"COUNTER=\" ascii\n        $cfg2 = \"URLS=\" ascii\n        $hex_rc4 = { 8B 45 ?? 33 D2 F7 F1 8A 84 15 }\n        $w1 = \"ipconfig /all\" wide\n        $w2 = \"nltest /domain_trusts\" wide\n    condition:\n        uint16(0) == 0x5A4D and all of ($cfg*) and ($hex_rc4 or any of ($w*))\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule Detect_Latrodectus_Loader {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Latrodectus\"\n    strings:\n        $cmd = \"ipconfig /all\" wide\n        // TODO: Add Latrodectus config keys and hex signature\n    condition:\n        $cmd\n}\n",
+  "valid": true,
+  "tp_matched": 1,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\"\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\" // trailing comment\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $h = { 4D 5A [0-4] ?? }\n condition:\n  $h\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $h = { 4D ZZ }\n condition:\n  $h\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $a = \"COUNTER\" fullword nocase\n condition:\n  #a >= 1 and filesize < 10MB\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $a = \"x\" xor\n condition:\n  $a\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n condition:\n  filesize > 0\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "rule A {\n strings:\n  $a = \"x\"\n condition:\n  $b\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-02-latrodectus-loader",
+  "rule": "not a rule",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule Detect_Akira_ESXi_ELF {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Akira\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        $f1 = \"--encryption_path\" ascii\n        $f2 = \"--share_file\" ascii\n        $f3 = \"--encryption_percent\" ascii\n        $r1 = \"akira_readme.txt\" ascii nocase\n        $r2 = \".akira\" ascii\n    condition:\n        $elf and filesize < 10MB and 2 of ($f*) and any of ($r*)\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule Detect_Akira_ESXi_ELF {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Akira\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        // TODO: Add Akira CLI flags and ransom extension strings\n    condition:\n        $elf\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\"\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\" // trailing comment\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $h = { 4D 5A [0-4] ?? }\n condition:\n  $h\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $h = { 4D ZZ }\n condition:\n  $h\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $a = \"COUNTER\" fullword nocase\n condition:\n  #a >= 1 and filesize < 10MB\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $a = \"x\" xor\n condition:\n  $a\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n condition:\n  filesize > 0\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "rule A {\n strings:\n  $a = \"x\"\n condition:\n  $b\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-03-akira-esxi",
+  "rule": "not a rule",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule Detect_RansomHub_Go {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"RansomHub\"\n    strings:\n        $go = \"Go build ID:\" ascii\n        $a1 = \"-safemode\" ascii\n        $a2 = \"-pass\" ascii\n        $a3 = \"-skipvm\" ascii\n        $s1 = \"vssadmin delete shadows /all /quiet\" ascii nocase\n        $s2 = \"HOW_TO_RECOVER_FILES\" ascii\n    condition:\n        $go and 2 of ($a*) and any of ($s*)\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule Detect_RansomHub_Go {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"RansomHub\"\n    strings:\n        $go = \"Go build ID:\" ascii\n        // TODO: Add RansomHub CLI flags and shadow-copy/note indicators\n    condition:\n        $go\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\"\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\" // trailing comment\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $h = { 4D 5A [0-4] ?? }\n condition:\n  $h\n}",
+  "valid": true,
+  "tp_matched": 1,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $h = { 4D ZZ }\n condition:\n  $h\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $a = \"COUNTER\" fullword nocase\n condition:\n  #a >= 1 and filesize < 10MB\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $a = \"x\" xor\n condition:\n  $a\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n condition:\n  filesize > 0\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "rule A {\n strings:\n  $a = \"x\"\n condition:\n  $b\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-04-ransomhub-go",
+  "rule": "not a rule",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule Detect_SocGholish_JS {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SocGholish\"\n    strings:\n        $ax = \"ActiveXObject\" ascii nocase\n        $s1 = \"WScript.Shell\" ascii nocase\n        $s2 = \"MSXML2.XMLHTTP\" ascii nocase\n        $r1 = /powershell(\\.exe)?\\s+-/i\n        $r2 = /fromCharCode\\s*\\(/i\n    condition:\n        filesize < 500KB and $ax and any of ($s*) and any of ($r*)\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule Detect_SocGholish_JS {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SocGholish\"\n    strings:\n        $ax = \"ActiveXObject\" ascii nocase\n        // TODO: Add WScript/XMLHTTP and obfuscation/eval regex markers\n    condition:\n        $ax\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 1,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\"\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\" // trailing comment\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $h = { 4D 5A [0-4] ?? }\n condition:\n  $h\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $h = { 4D ZZ }\n condition:\n  $h\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $a = \"COUNTER\" fullword nocase\n condition:\n  #a >= 1 and filesize < 10MB\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $a = \"x\" xor\n condition:\n  $a\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n condition:\n  filesize > 0\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "rule A {\n strings:\n  $a = \"x\"\n condition:\n  $b\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-05-socgholish-js",
+  "rule": "not a rule",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule Detect_Edge_SPAWN_Implant {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SPAWN\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        $h1 = \"dlsym\" ascii\n        $h2 = \"SSL_read\" ascii\n        $h3 = \"pam_authenticate\" ascii\n        $p1 = \"/tmp/.ds_cache\" ascii\n        $p2 = \"/var/tmp/.ssl_log\" ascii\n    condition:\n        $elf and filesize < 1MB and $h1 and any of ($h2, $h3) and any of ($p*)\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 0,
+  "passed": true
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule Detect_Edge_SPAWN_Implant {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SPAWN\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        // TODO: Add dlsym/RTLD_NEXT hook symbols and hidden credential log paths\n    condition:\n        $elf\n}\n",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\"\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $u = \"URLS=https://\" // trailing comment\n condition:\n  $u\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $h = { 4D 5A [0-4] ?? }\n condition:\n  $h\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $h = { 4D ZZ }\n condition:\n  $h\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $a = \"COUNTER\" fullword nocase\n condition:\n  #a >= 1 and filesize < 10MB\n}",
+  "valid": true,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $a = \"x\" xor\n condition:\n  $a\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n condition:\n  filesize > 0\n}",
+  "valid": true,
+  "tp_matched": 2,
+  "fp_triggered": 2,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "rule A {\n strings:\n  $a = \"x\"\n condition:\n  $b\n}",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ },
+ {
+  "kind": "yara",
+  "lab_id": "yara-06-edge-spawn-implant",
+  "rule": "not a rule",
+  "valid": false,
+  "tp_matched": 0,
+  "fp_triggered": 0,
+  "passed": false
+ }
+]

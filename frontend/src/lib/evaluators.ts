@@ -145,6 +145,33 @@ function matchFieldClause(
   return matchSingleValue(actual, expected, modifiers);
 }
 
+const SIGMA_MODIFIERS = ["contains", "startswith", "endswith", "all", "re", "cidr"];
+
+function validateSigmaSelection(name: string, selection: unknown): void {
+  if (Array.isArray(selection)) {
+    for (const item of selection) {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        validateSigmaSelection(name, item);
+      }
+    }
+    return;
+  }
+  if (selection && typeof selection === "object") {
+    for (const rawKey of Object.keys(selection as Record<string, unknown>)) {
+      for (const mod of rawKey.split("|").slice(1)) {
+        if (!SIGMA_MODIFIERS.includes(mod.toLowerCase())) {
+          throw new Error(
+            `Modifier '|${mod}' in '${name}' is not supported by this lab grader. ` +
+              `Supported: ${SIGMA_MODIFIERS.map((m) => "|" + m).join(", ")}.`
+          );
+        }
+      }
+    }
+    return;
+  }
+  throw new Error(`Selection '${name}' must be a mapping or a list.`);
+}
+
 function evalSigmaSelection(
   event: Record<string, unknown>,
   selection: unknown
@@ -344,6 +371,21 @@ export function evaluateSigmaRule(
     };
   }
 
+  try {
+    for (const [name, sel] of selections) validateSigmaSelection(name, sel);
+  } catch (err) {
+    return {
+      valid_syntax: false,
+      syntax_error: (err as Error).message,
+      tp_matched: 0,
+      tp_total: truePositives.length,
+      fp_triggered: 0,
+      bn_total: benignNegatives.length,
+      passed: false,
+      results: [],
+    };
+  }
+
   const tokens = tokenizeBoolExpr(condition);
   const results: FixtureEvalResult[] = [];
   let tpMatched = 0;
@@ -437,6 +479,78 @@ interface YaraStringDef {
   nocase: boolean;
   wide: boolean;
   ascii: boolean;
+  fullword: boolean;
+}
+
+const YARA_TEXT_MODIFIERS = ["ascii", "wide", "nocase", "fullword", "private"];
+
+/** Remove // and /* *\/ comments, leaving quoted strings and /regex/ strings intact. */
+function stripYaraComments(text: string): string {
+  let out = "";
+  let i = 0;
+  let inString = false;
+  let inRegex = false;
+  while (i < text.length) {
+    const ch = text[i];
+    const nxt = text[i + 1] ?? "";
+    if (inString || inRegex) {
+      out += ch;
+      if (ch === "\\" && nxt) {
+        out += nxt;
+        i += 2;
+        continue;
+      }
+      if (ch === "\n" || (inString && ch === '"') || (inRegex && ch === "/")) {
+        inString = false;
+        inRegex = false;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "/" && nxt === "/") {
+      while (i < text.length && text[i] !== "\n") i += 1;
+      continue;
+    } else if (ch === "/" && nxt === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + 2;
+      continue;
+    } else if (ch === "/" && out.trimEnd().endsWith("=")) {
+      inRegex = true;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function unescapeYaraText(raw: string): string {
+  return raw.replace(/\\(x[0-9A-Fa-f]{2}|[ntr"\\])/g, (_m, esc: string) => {
+    if (esc[0] === "x") return String.fromCharCode(parseInt(esc.slice(1), 16));
+    return ({ n: "\n", t: "\t", r: "\r", '"': '"', "\\": "\\" } as Record<string, string>)[esc];
+  });
+}
+
+/** Translate a YARA hex string into a regex over ' XX XX XX' normalised sample bytes. */
+function hexPatternToRegex(name: string, body: string): string {
+  if (body.includes("(") || body.includes("|")) {
+    throw new Error(`${name}: hex alternatives ( A | B ) are not supported by this lab grader.`);
+  }
+  const parts: string[] = [];
+  for (const tok of body.toUpperCase().match(/\[[^\]]*\]|\S+/g) ?? []) {
+    const jump = tok.match(/^\[\s*(\d+)\s*(?:(-)\s*(\d*)\s*)?\]$/);
+    if (jump) {
+      const quant = jump[2] ? `{${jump[1]},${jump[3] ?? ""}}` : `{${jump[1]}}`;
+      parts.push(`(?: [0-9A-F]{2})${quant}`);
+    } else if (/^[0-9A-F?]{2}$/.test(tok)) {
+      parts.push(" " + tok.replace(/\?/g, "[0-9A-F]"));
+    } else {
+      throw new Error(`${name}: '${tok}' is not a valid hex byte, wildcard or jump.`);
+    }
+  }
+  if (parts.length === 0) throw new Error(`${name}: empty hex string.`);
+  return parts.join("") + "(?= |$)";
 }
 
 function parseYaraRule(ruleText: string): {
@@ -444,22 +558,20 @@ function parseYaraRule(ruleText: string): {
   strings: Record<string, YaraStringDef>;
   condition: string;
 } {
-  const cleaned = ruleText
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/[^\n]*/g, "");
+  const cleaned = stripYaraComments(ruleText);
   const mRule = cleaned.match(/\brule\s+([A-Za-z_][A-Za-z0-9_]*)[^{]*\{([\s\S]*)\}\s*$/);
   if (!mRule) {
     throw new Error("Invalid YARA syntax: expected 'rule <Name> { ... }'");
   }
   const body = mRule[2];
-  const mCond = body.match(/\bcondition\s*:\s*([\s\S]+)$/);
+  const mCond = body.match(/(?:^|\n)\s*condition\s*:\s*([\s\S]+)$/);
   if (!mCond) {
-    throw new Error("YARA rule must include a 'condition:' section");
+    throw new Error("YARA rule must include a 'condition:' section on its own line");
   }
   const condition = mCond[1].trim().replace(/\s+/g, " ");
   const strings: Record<string, YaraStringDef> = {};
 
-  const mStrings = body.match(/\bstrings\s*:([\s\S]*?)\bcondition\s*:/);
+  const mStrings = body.match(/(?:^|\n)\s*strings\s*:([\s\S]*?)\n\s*condition\s*:/);
   if (mStrings) {
     for (const rawLine of mStrings[1].split("\n")) {
       const line = rawLine.trim();
@@ -467,17 +579,23 @@ function parseYaraRule(ruleText: string): {
       const mStr = line.match(/^(\$[A-Za-z0-9_]+)\s*=\s*"((?:\\.|[^"\\])*)"(.*)$/);
       if (mStr) {
         const [, name, rawVal, mods] = mStr;
-        const val = rawVal.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
         const modSet = new Set(mods.toLowerCase().split(/\s+/).filter(Boolean));
+        const unknown = [...modSet].filter((m) => !YARA_TEXT_MODIFIERS.includes(m)).sort();
+        if (unknown.length > 0) {
+          throw new Error(
+            `${name}: modifier '${unknown[0]}' is not supported by this lab grader. ` +
+              `Supported: ${YARA_TEXT_MODIFIERS.join(", ")}.`
+          );
+        }
         const wide = modSet.has("wide");
-        const ascii = modSet.has("ascii") || !wide;
         strings[name] = {
           name,
           kind: "text",
-          value: val,
+          value: unescapeYaraText(rawVal),
           nocase: modSet.has("nocase"),
           wide,
-          ascii,
+          ascii: modSet.has("ascii") || !wide,
+          fullword: modSet.has("fullword"),
         };
         continue;
       }
@@ -486,10 +604,11 @@ function parseYaraRule(ruleText: string): {
         strings[mHex[1]] = {
           name: mHex[1],
           kind: "hex",
-          value: mHex[2].toUpperCase().trim().replace(/\s+/g, " "),
+          value: hexPatternToRegex(mHex[1], mHex[2]),
           nocase: false,
           wide: false,
           ascii: false,
+          fullword: false,
         };
         continue;
       }
@@ -504,6 +623,7 @@ function parseYaraRule(ruleText: string): {
           nocase: flagsStr.toLowerCase().includes("i") || modSet.has("nocase"),
           wide: false,
           ascii: true,
+          fullword: false,
         };
         continue;
       }
@@ -513,42 +633,32 @@ function parseYaraRule(ruleText: string): {
   return { name: mRule[1], strings, condition };
 }
 
-function countOccurrences(hay: string, needle: string): number {
-  if (!needle) return 0;
-  let count = 0;
-  let idx = 0;
-  while ((idx = hay.indexOf(needle, idx)) !== -1) {
-    count++;
-    idx += needle.length;
-  }
-  return count;
+function countText(hay: string, sdef: YaraStringDef): number {
+  if (!sdef.value) return 0;
+  let pattern = sdef.value.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+  if (sdef.fullword) pattern = `(?<![A-Za-z0-9])${pattern}(?![A-Za-z0-9])`;
+  return (hay.match(new RegExp(pattern, sdef.nocase ? "gi" : "g")) || []).length;
 }
 
 function countYaraMatches(sdef: YaraStringDef, sample: YaraSampleFixture): number {
   if (sdef.kind === "text") {
     let count = 0;
-    if (sdef.ascii) {
-      const hay = sdef.nocase ? sample.strings_blob.toLowerCase() : sample.strings_blob;
-      const needle = sdef.nocase ? sdef.value.toLowerCase() : sdef.value;
-      count += countOccurrences(hay, needle);
-    }
-    if (sdef.wide) {
-      const wideBlob = (sample.wide_strings || []).join("\n");
-      const hay = sdef.nocase ? wideBlob.toLowerCase() : wideBlob;
-      const needle = sdef.nocase ? sdef.value.toLowerCase() : sdef.value;
-      count += countOccurrences(hay, needle);
-    }
+    if (sdef.ascii) count += countText(sample.strings_blob, sdef);
+    if (sdef.wide) count += countText((sample.wide_strings || []).join("\n"), sdef);
     return count;
   }
   if (sdef.kind === "hex") {
-    const norm = sample.hex_bytes.toUpperCase().trim().replace(/\s+/g, " ");
-    if (!norm) return 0;
-    const parts = sdef.value.split(" ").map((tok) => (tok === "??" ? "[0-9A-F]{2}" : tok));
-    const rx = new RegExp(`(?:^| )${parts.join(" ")}(?: |$)`, "g");
-    return (norm.match(rx) || []).length;
+    const tokens = sample.hex_bytes.toUpperCase().trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return 0;
+    return ((" " + tokens.join(" ")).match(new RegExp(sdef.value, "g")) || []).length;
   }
   if (sdef.kind === "regex") {
-    const rx = new RegExp(sdef.value, sdef.nocase ? "gi" : "g");
+    let rx: RegExp;
+    try {
+      rx = new RegExp(sdef.value, sdef.nocase ? "gi" : "g");
+    } catch (err) {
+      throw new Error(`Invalid YARA regex in ${sdef.name}: ${(err as Error).message}`);
+    }
     return (sample.strings_blob.match(rx) || []).length;
   }
   return 0;

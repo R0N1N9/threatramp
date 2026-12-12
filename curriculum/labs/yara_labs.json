@@ -1,376 +1,376 @@
 [
-  {
-    "id": "yara-01-lumma-stealer",
-    "kind": "yara",
-    "day": 8,
-    "title": "Lumma Stealer Browser & Wallet Collector",
-    "difficulty": "intermediate",
-    "pillar": "sigma_yara",
-    "scenario": "Write a YARA rule identifying unpacked Lumma Stealer PE samples that contain PE magic bytes (0x5A4D), Lumma's C2 telemetry markers (`act=life`, `lumma_id=`), and browser/extension harvesting paths, without false-positiving on Chromium or Notepad.",
-    "malware_family": "Lumma Stealer",
-    "attack_ids": [
-      "T1555",
-      "T1071"
+ {
+  "id": "yara-01-lumma-stealer",
+  "kind": "yara",
+  "day": 8,
+  "title": "Lumma Stealer Browser & Wallet Collector",
+  "difficulty": "intermediate",
+  "pillar": "sigma_yara",
+  "scenario": "Write a YARA rule identifying unpacked Lumma Stealer PE samples that contain PE magic bytes (0x5A4D), Lumma's C2 telemetry markers (`act=life`, `lumma_id=`), and browser/extension harvesting paths, without false-positiving on Chromium or Notepad.",
+  "malware_family": "Lumma Stealer",
+  "attack_ids": [
+   "T1555",
+   "T1071"
+  ],
+  "starter_rule": "rule Detect_Lumma_Stealer {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Lumma Stealer\"\n    strings:\n        $s1 = \"Login Data\" ascii\n        // TODO: Add Lumma-specific C2 telemetry strings and filesize/PE header checks\n    condition:\n        $s1\n}\n",
+  "reference_rule": "rule Detect_Lumma_Stealer {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Lumma Stealer\"\n    strings:\n        $c2_1 = \"act=life\" ascii\n        $c2_2 = \"lumma_id=\" ascii nocase\n        $c2_3 = \"/api/v1/gate\" ascii\n        $tgt1 = \"Local Extension Settings\" ascii\n        $tgt2 = \"Login Data\" ascii\n    condition:\n        uint16(0) == 0x5A4D and filesize < 5MB and 2 of ($c2_*) and any of ($tgt*)\n}\n",
+  "hints": [
+   "Require PE magic `uint16(0) == 0x5A4D` and reasonable `filesize < 5MB`.",
+   "Combine at least 2 Lumma C2 markers (`act=life`, `lumma_id=`, `/api/v1/gate`) with browser target strings."
+  ],
+  "true_positives": [
+   {
+    "id": "tp-1",
+    "filename": "lumma_unpacked_2025.exe",
+    "description": "Unpacked Lumma Stealer v4 payload",
+    "filesize": 412672,
+    "strings_blob": "POST /api/v1/gate HTTP/1.1 act=life&ver=4.0 lumma_id=BUILD99 Local Extension Settings Login Data",
+    "wide_strings": [],
+    "hex_bytes": "4D 5A 90 00 03 00 00 00 04 00 00 00"
+   },
+   {
+    "id": "tp-2",
+    "filename": "lumma_variant_b.dll",
+    "description": "Lumma Stealer DLL variant",
+    "filesize": 528384,
+    "strings_blob": "act=life&lid=442 LUMMA_ID=AFF_07 Chrome\\User Data\\Default\\Login Data",
+    "wide_strings": [],
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   }
+  ],
+  "benign_negatives": [
+   {
+    "id": "bn-1",
+    "filename": "chrome_helper.exe",
+    "description": "Legitimate Chromium helper binary referencing Login Data",
+    "filesize": 921600,
+    "strings_blob": "Google Chrome Local Extension Settings Login Data Profile Path",
+    "wide_strings": [],
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   },
+   {
+    "id": "bn-2",
+    "filename": "intel_report.txt",
+    "description": "Plaintext threat intel note discussing Lumma strings",
+    "filesize": 18432,
+    "strings_blob": "IOC analysis: act=life lumma_id=test /api/v1/gate Login Data",
+    "wide_strings": [],
+    "hex_bytes": "49 4F 43 20 61 6E 61 6C"
+   }
+  ],
+  "explanation": "Combining PE header validation (`uint16(0) == 0x5A4D`) with multiple family-specific C2 markers prevents false positives on both legitimate browsers and plaintext threat reports."
+ },
+ {
+  "id": "yara-02-latrodectus-loader",
+  "kind": "yara",
+  "day": 9,
+  "title": "Latrodectus Loader DLL & RC4 Beacon",
+  "difficulty": "senior",
+  "pillar": "sigma_yara",
+  "scenario": "Detect Latrodectus DLL loaders featuring its characteristic `COUNTER=` / `URLS=` embedded config keys, wide Windows discovery commands (`ipconfig /all`, `nltest`), and RC4 key-scheduling byte sequence.",
+  "malware_family": "Latrodectus",
+  "attack_ids": [
+   "T1059",
+   "T1082",
+   "T1071"
+  ],
+  "starter_rule": "rule Detect_Latrodectus_Loader {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Latrodectus\"\n    strings:\n        $cmd = \"ipconfig /all\" wide\n        // TODO: Add Latrodectus config keys and hex signature\n    condition:\n        $cmd\n}\n",
+  "reference_rule": "rule Detect_Latrodectus_Loader {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Latrodectus\"\n    strings:\n        $cfg1 = \"COUNTER=\" ascii\n        $cfg2 = \"URLS=\" ascii\n        $hex_rc4 = { 8B 45 ?? 33 D2 F7 F1 8A 84 15 }\n        $w1 = \"ipconfig /all\" wide\n        $w2 = \"nltest /domain_trusts\" wide\n    condition:\n        uint16(0) == 0x5A4D and all of ($cfg*) and ($hex_rc4 or any of ($w*))\n}\n",
+  "hints": [
+   "Require both `COUNTER=` and `URLS=` ASCII config markers plus the PE header.",
+   "Pair with either the RC4 hex pattern or wide discovery strings (`ipconfig /all`, `nltest /domain_trusts`)."
+  ],
+  "true_positives": [
+   {
+    "id": "tp-1",
+    "filename": "latro_payload.dll",
+    "description": "Latrodectus DLL with embedded config and wide recon commands",
+    "filesize": 348160,
+    "strings_blob": "COUNTER=12 URLS=https://check-update.invalid/live/ User-Agent: Mozilla/5.0",
+    "wide_strings": [
+     "ipconfig /all",
+     "nltest /domain_trusts"
     ],
-    "starter_rule": "rule Detect_Lumma_Stealer {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Lumma Stealer\"\n    strings:\n        $s1 = \"Login Data\" ascii\n        // TODO: Add Lumma-specific C2 telemetry strings and filesize/PE header checks\n    condition:\n        $s1\n}\n",
-    "reference_rule": "rule Detect_Lumma_Stealer {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Lumma Stealer\"\n    strings:\n        $c2_1 = \"act=life\" ascii\n        $c2_2 = \"lumma_id=\" ascii nocase\n        $c2_3 = \"/api/v1/gate\" ascii\n        $tgt1 = \"Local Extension Settings\" ascii\n        $tgt2 = \"Login Data\" ascii\n    condition:\n        uint16(0) == 0x5A4D and filesize < 5MB and 2 of ($c2_*) and any of ($tgt*)\n}\n",
-    "hints": [
-      "Require PE magic `uint16(0) == 0x5A4D` and reasonable `filesize < 5MB`.",
-      "Combine at least 2 Lumma C2 markers (`act=life`, `lumma_id=`, `/api/v1/gate`) with browser target strings."
+    "hex_bytes": "4D 5A 90 00 8B 45 FC 33 D2 F7 F1 8A 84 15 00"
+   },
+   {
+    "id": "tp-2",
+    "filename": "latro_stage2.dll",
+    "description": "Latrodectus variant with config keys and wide nltest",
+    "filesize": 319488,
+    "strings_blob": "COUNTER=4 URLS=https://sync-node.invalid/gate/",
+    "wide_strings": [
+     "nltest /domain_trusts"
     ],
-    "true_positives": [
-      {
-        "id": "tp-1",
-        "filename": "lumma_unpacked_2025.exe",
-        "description": "Unpacked Lumma Stealer v4 payload",
-        "filesize": 412672,
-        "strings_blob": "POST /api/v1/gate HTTP/1.1 act=life&ver=4.0 lumma_id=BUILD99 Local Extension Settings Login Data",
-        "wide_strings": [],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00 04 00 00 00"
-      },
-      {
-        "id": "tp-2",
-        "filename": "lumma_variant_b.dll",
-        "description": "Lumma Stealer DLL variant",
-        "filesize": 528384,
-        "strings_blob": "act=life&lid=442 LUMMA_ID=AFF_07 Chrome\\User Data\\Default\\Login Data",
-        "wide_strings": [],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      }
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   }
+  ],
+  "benign_negatives": [
+   {
+    "id": "bn-1",
+    "filename": "netdiag_tool.exe",
+    "description": "Benign IT network diagnostic wrapper running ipconfig /all",
+    "filesize": 184320,
+    "strings_blob": "Corporate Network Diagnostics v2.1",
+    "wide_strings": [
+     "ipconfig /all",
+     "ping -n 4"
     ],
-    "benign_negatives": [
-      {
-        "id": "bn-1",
-        "filename": "chrome_helper.exe",
-        "description": "Legitimate Chromium helper binary referencing Login Data",
-        "filesize": 921600,
-        "strings_blob": "Google Chrome Local Extension Settings Login Data Profile Path",
-        "wide_strings": [],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      },
-      {
-        "id": "bn-2",
-        "filename": "intel_report.txt",
-        "description": "Plaintext threat intel note discussing Lumma strings",
-        "filesize": 18432,
-        "strings_blob": "IOC analysis: act=life lumma_id=test /api/v1/gate Login Data",
-        "wide_strings": [],
-        "hex_bytes": "49 4F 43 20 61 6E 61 6C"
-      }
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   },
+   {
+    "id": "bn-2",
+    "filename": "config_parser.exe",
+    "description": "Benign INI parser referencing URLS= without COUNTER= or recon",
+    "filesize": 140000,
+    "strings_blob": "URLS=https://docs.corp.local",
+    "wide_strings": [
+     "Settings"
     ],
-    "explanation": "Combining PE header validation (`uint16(0) == 0x5A4D`) with multiple family-specific C2 markers prevents false positives on both legitimate browsers and plaintext threat reports."
-  },
-  {
-    "id": "yara-02-latrodectus-loader",
-    "kind": "yara",
-    "day": 9,
-    "title": "Latrodectus Loader DLL & RC4 Beacon",
-    "difficulty": "senior",
-    "pillar": "sigma_yara",
-    "scenario": "Detect Latrodectus DLL loaders featuring its characteristic `COUNTER=` / `URLS=` embedded config keys, wide Windows discovery commands (`ipconfig /all`, `nltest`), and RC4 key-scheduling byte sequence.",
-    "malware_family": "Latrodectus",
-    "attack_ids": [
-      "T1059",
-      "T1082",
-      "T1071"
-    ],
-    "starter_rule": "rule Detect_Latrodectus_Loader {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Latrodectus\"\n    strings:\n        $cmd = \"ipconfig /all\" wide\n        // TODO: Add Latrodectus config keys and hex signature\n    condition:\n        $cmd\n}\n",
-    "reference_rule": "rule Detect_Latrodectus_Loader {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Latrodectus\"\n    strings:\n        $cfg1 = \"COUNTER=\" ascii\n        $cfg2 = \"URLS=\" ascii\n        $hex_rc4 = { 8B 45 ?? 33 D2 F7 F1 8A 84 15 }\n        $w1 = \"ipconfig /all\" wide\n        $w2 = \"nltest /domain_trusts\" wide\n    condition:\n        uint16(0) == 0x5A4D and all of ($cfg*) and ($hex_rc4 or any of ($w*))\n}\n",
-    "hints": [
-      "Require both `COUNTER=` and `URLS=` ASCII config markers plus the PE header.",
-      "Pair with either the RC4 hex pattern or wide discovery strings (`ipconfig /all`, `nltest /domain_trusts`)."
-    ],
-    "true_positives": [
-      {
-        "id": "tp-1",
-        "filename": "latro_payload.dll",
-        "description": "Latrodectus DLL with embedded config and wide recon commands",
-        "filesize": 348160,
-        "strings_blob": "COUNTER=12 URLS=https://check-update.invalid/live/ User-Agent: Mozilla/5.0",
-        "wide_strings": [
-          "ipconfig /all",
-          "nltest /domain_trusts"
-        ],
-        "hex_bytes": "4D 5A 90 00 8B 45 FC 33 D2 F7 F1 8A 84 15 00"
-      },
-      {
-        "id": "tp-2",
-        "filename": "latro_stage2.dll",
-        "description": "Latrodectus variant with config keys and wide nltest",
-        "filesize": 319488,
-        "strings_blob": "COUNTER=4 URLS=https://sync-node.invalid/gate/",
-        "wide_strings": [
-          "nltest /domain_trusts"
-        ],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      }
-    ],
-    "benign_negatives": [
-      {
-        "id": "bn-1",
-        "filename": "netdiag_tool.exe",
-        "description": "Benign IT network diagnostic wrapper running ipconfig /all",
-        "filesize": 184320,
-        "strings_blob": "Corporate Network Diagnostics v2.1",
-        "wide_strings": [
-          "ipconfig /all",
-          "ping -n 4"
-        ],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      },
-      {
-        "id": "bn-2",
-        "filename": "config_parser.exe",
-        "description": "Benign INI parser referencing URLS= without COUNTER= or recon",
-        "filesize": 140000,
-        "strings_blob": "URLS=https://docs.corp.local",
-        "wide_strings": [
-          "Settings"
-        ],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      }
-    ],
-    "explanation": "Combining config structure markers (`COUNTER=`, `URLS=`) with behavioral wide strings or RC4 opcodes separates Latrodectus cleanly from IT diagnostic tools."
-  },
-  {
-    "id": "yara-03-akira-esxi",
-    "kind": "yara",
-    "day": 10,
-    "title": "Akira Linux/ESXi Encryptor (ELF)",
-    "difficulty": "senior",
-    "pillar": "sigma_yara",
-    "scenario": "Write a YARA rule detecting Akira ESXi ELF encryptors using the ELF magic header (`7F 45 4C 46`), Akira's CLI flags (`--encryption_path`, `--share_file`), and `.akira` / `akira_readme.txt` ransom artifacts.",
-    "malware_family": "Akira",
-    "attack_ids": [
-      "T1486",
-      "T1490"
-    ],
-    "starter_rule": "rule Detect_Akira_ESXi_ELF {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Akira\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        // TODO: Add Akira CLI flags and ransom extension strings\n    condition:\n        $elf\n}\n",
-    "reference_rule": "rule Detect_Akira_ESXi_ELF {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Akira\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        $f1 = \"--encryption_path\" ascii\n        $f2 = \"--share_file\" ascii\n        $f3 = \"--encryption_percent\" ascii\n        $r1 = \"akira_readme.txt\" ascii nocase\n        $r2 = \".akira\" ascii\n    condition:\n        $elf and filesize < 10MB and 2 of ($f*) and any of ($r*)\n}\n",
-    "hints": [
-      "Anchor on the ELF header `{ 7F 45 4C 46 }` and `filesize < 10MB`.",
-      "Require at least 2 Akira CLI switches (`--encryption_path`, `--share_file`, `--encryption_percent`) plus a ransom marker."
-    ],
-    "true_positives": [
-      {
-        "id": "tp-1",
-        "filename": "akira_esxi_x64",
-        "description": "Akira ESXi ELF64 encryptor",
-        "filesize": 1843200,
-        "strings_blob": "--encryption_path --encryption_percent --share_file akira_readme.txt .akira esxcli vm process kill",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      },
-      {
-        "id": "tp-2",
-        "filename": "akira_linux_v2",
-        "description": "Akira Linux variant",
-        "filesize": 1620000,
-        "strings_blob": "--encryption_path --share_file --nolog .akira",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      }
-    ],
-    "benign_negatives": [
-      {
-        "id": "bn-1",
-        "filename": "openssl",
-        "description": "Legitimate Linux OpenSSL ELF binary",
-        "filesize": 765432,
-        "strings_blob": "OpenSSL 3.0.13 --help aes-256-cbc",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      },
-      {
-        "id": "bn-2",
-        "filename": "esxi_backup_agent",
-        "description": "Legitimate VMware backup ELF referencing esxcli",
-        "filesize": 2100000,
-        "strings_blob": "esxcli vm process list --backup_path /vmfs/volumes",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      }
-    ],
-    "explanation": "Akira's cross-platform encryptor exposes distinct CLI switches for ESXi datastore targeting; combining those with ELF magic eliminates benign Linux admin tools."
-  },
-  {
-    "id": "yara-04-ransomhub-go",
-    "kind": "yara",
-    "day": 10,
-    "title": "RansomHub Go Encryptor & SafeMode Persistence",
-    "difficulty": "senior",
-    "pillar": "sigma_yara",
-    "scenario": "Create a YARA rule catching RansomHub Go encryptors that embed Go build metadata, `-pass` / `-safemode` CLI flags, and Shadow Copy deletion / `.rhub` extension strings.",
-    "malware_family": "RansomHub",
-    "attack_ids": [
-      "T1486",
-      "T1562"
-    ],
-    "starter_rule": "rule Detect_RansomHub_Go {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"RansomHub\"\n    strings:\n        $go = \"Go build ID:\" ascii\n        // TODO: Add RansomHub CLI flags and shadow-copy/note indicators\n    condition:\n        $go\n}\n",
-    "reference_rule": "rule Detect_RansomHub_Go {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"RansomHub\"\n    strings:\n        $go = \"Go build ID:\" ascii\n        $a1 = \"-safemode\" ascii\n        $a2 = \"-pass\" ascii\n        $a3 = \"-skipvm\" ascii\n        $s1 = \"vssadmin delete shadows /all /quiet\" ascii nocase\n        $s2 = \"HOW_TO_RECOVER_FILES\" ascii\n    condition:\n        $go and 2 of ($a*) and any of ($s*)\n}\n",
-    "hints": [
-      "Require the Go build ID marker, at least 2 RansomHub flags (`-safemode`, `-pass`, `-skipvm`), and either vssadmin deletion or the recovery note string."
-    ],
-    "true_positives": [
-      {
-        "id": "tp-1",
-        "filename": "rhub_win64.exe",
-        "description": "RansomHub Windows Go encryptor",
-        "filesize": 4200000,
-        "strings_blob": "Go build ID: x8f9a1 -safemode -pass -skipvm vssadmin delete shadows /all /quiet HOW_TO_RECOVER_FILES.txt",
-        "wide_strings": [],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      },
-      {
-        "id": "tp-2",
-        "filename": "rhub_esxi_elf",
-        "description": "RansomHub Linux Go encryptor",
-        "filesize": 3900000,
-        "strings_blob": "Go build ID: 7c22d -pass -skipvm HOW_TO_RECOVER_FILES",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      }
-    ],
-    "benign_negatives": [
-      {
-        "id": "bn-1",
-        "filename": "rclone.exe",
-        "description": "Legitimate Go cloud sync tool",
-        "filesize": 52000000,
-        "strings_blob": "Go build ID: rclone-1.68 --config --transfers",
-        "wide_strings": [],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      },
-      {
-        "id": "bn-2",
-        "filename": "backup_cli.exe",
-        "description": "Benign Go CLI with -pass flag only",
-        "filesize": 6100000,
-        "strings_blob": "Go build ID: corp-backup -pass -target /mnt/nas",
-        "wide_strings": [],
-        "hex_bytes": "4D 5A 90 00 03 00 00 00"
-      }
-    ],
-    "explanation": "Go binaries are large and share runtime strings; requiring multiple RansomHub-specific CLI flags plus ransom/VSS indicators keeps FP rates at 0%."
-  },
-  {
-    "id": "yara-05-socgholish-js",
-    "kind": "yara",
-    "day": 11,
-    "title": "SocGholish Fake-Update JavaScript Stage-1",
-    "difficulty": "intermediate",
-    "pillar": "sigma_yara",
-    "scenario": "Write a YARA rule identifying SocGholish `.js` fake browser update payloads that instantiate `WScript.Shell` or `MSXML2.XMLHTTP` via obfuscated ActiveXObject calls and stage PowerShell/cmd execution, without flagging benign Node.js or jQuery files.",
-    "malware_family": "SocGholish",
-    "attack_ids": [
-      "T1189",
-      "T1059"
-    ],
-    "starter_rule": "rule Detect_SocGholish_JS {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SocGholish\"\n    strings:\n        $ax = \"ActiveXObject\" ascii nocase\n        // TODO: Add WScript/XMLHTTP and obfuscation/eval regex markers\n    condition:\n        $ax\n}\n",
-    "reference_rule": "rule Detect_SocGholish_JS {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SocGholish\"\n    strings:\n        $ax = \"ActiveXObject\" ascii nocase\n        $s1 = \"WScript.Shell\" ascii nocase\n        $s2 = \"MSXML2.XMLHTTP\" ascii nocase\n        $r1 = /powershell(\\.exe)?\\s+-/i\n        $r2 = /fromCharCode\\s*\\(/i\n    condition:\n        filesize < 500KB and $ax and any of ($s*) and any of ($r*)\n}\n",
-    "hints": [
-      "Combine `filesize < 500KB`, `ActiveXObject`, at least one WSH/XMLHTTP object, and either a PowerShell regex or `fromCharCode(`."
-    ],
-    "true_positives": [
-      {
-        "id": "tp-1",
-        "filename": "Chrome.Update.js",
-        "description": "SocGholish fake Chrome update JS payload",
-        "filesize": 48210,
-        "strings_blob": "var sh = new ActiveXObject('WScript.Shell'); var d = String.fromCharCode(112,111); sh.Run('powershell.exe -enc ...');",
-        "wide_strings": [],
-        "hex_bytes": "76 61 72 20 73 68"
-      },
-      {
-        "id": "tp-2",
-        "filename": "Update_2026.js",
-        "description": "SocGholish XMLHTTP downloader stage",
-        "filesize": 31400,
-        "strings_blob": "var req = new ActiveXObject('MSXML2.XMLHTTP'); var p = String.fromCharCode(104,116,116,112);",
-        "wide_strings": [],
-        "hex_bytes": "76 61 72 20 72 65"
-      }
-    ],
-    "benign_negatives": [
-      {
-        "id": "bn-1",
-        "filename": "jquery-3.7.1.min.js",
-        "description": "Legitimate jQuery bundle with legacy ActiveXObject fallback",
-        "filesize": 89500,
-        "strings_blob": "function createStandardXHR(){try{return new window.ActiveXObject('Microsoft.XMLHTTP')}catch(e){}}",
-        "wide_strings": [],
-        "hex_bytes": "2F 2A 21 20 6A 51"
-      },
-      {
-        "id": "bn-2",
-        "filename": "app_bundle.js",
-        "description": "Modern frontend bundle using fromCharCode",
-        "filesize": 210000,
-        "strings_blob": "export function decode(arr){return String.fromCharCode(...arr);}",
-        "wide_strings": [],
-        "hex_bytes": "65 78 70 6F 72 74"
-      }
-    ],
-    "explanation": "Legacy web libraries like jQuery occasionally mention ActiveXObject, so requiring WScript.Shell/MSXML2.XMLHTTP alongside deobfuscation or PowerShell invocation prevents FPs."
-  },
-  {
-    "id": "yara-06-edge-spawn-implant",
-    "kind": "yara",
-    "day": 11,
-    "title": "Edge Appliance SPAWN / LD_PRELOAD Implant",
-    "difficulty": "principal",
-    "pillar": "sigma_yara",
-    "scenario": "Following edge VPN exploitations (CVE-2025-0282 / CVE-2025-22457), write a YARA rule detecting Linux ELF shared-object (`LD_PRELOAD`) credential-harvesting implants hooking `SSL_read` / `pam_authenticate` and writing to `/tmp/.ds_cache` or `/var/tmp/.ssl_log`.",
-    "malware_family": "SPAWN",
-    "attack_ids": [
-      "T1556",
-      "T1505"
-    ],
-    "starter_rule": "rule Detect_Edge_SPAWN_Implant {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SPAWN\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        // TODO: Add dlsym/RTLD_NEXT hook symbols and hidden credential log paths\n    condition:\n        $elf\n}\n",
-    "reference_rule": "rule Detect_Edge_SPAWN_Implant {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SPAWN\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        $h1 = \"dlsym\" ascii\n        $h2 = \"SSL_read\" ascii\n        $h3 = \"pam_authenticate\" ascii\n        $p1 = \"/tmp/.ds_cache\" ascii\n        $p2 = \"/var/tmp/.ssl_log\" ascii\n    condition:\n        $elf and filesize < 1MB and $h1 and any of ($h2, $h3) and any of ($p*)\n}\n",
-    "hints": [
-      "Combine ELF magic, `filesize < 1MB`, `dlsym`, an auth/SSL hook target (`SSL_read` or `pam_authenticate`), and a hidden staging path."
-    ],
-    "true_positives": [
-      {
-        "id": "tp-1",
-        "filename": "libds_hook.so",
-        "description": "Edge VPN LD_PRELOAD SSL credential harvester",
-        "filesize": 49152,
-        "strings_blob": "dlsym RTLD_NEXT SSL_read /tmp/.ds_cache DSID=",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      },
-      {
-        "id": "tp-2",
-        "filename": "libpam_shim.so",
-        "description": "PAM authentication interceptor implant",
-        "filesize": 36864,
-        "strings_blob": "dlsym pam_authenticate /var/tmp/.ssl_log",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      }
-    ],
-    "benign_negatives": [
-      {
-        "id": "bn-1",
-        "filename": "libssl.so.3",
-        "description": "Legitimate OpenSSL shared library",
-        "filesize": 680000,
-        "strings_blob": "SSL_read SSL_write OpenSSL 3.0",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      },
-      {
-        "id": "bn-2",
-        "filename": "libpam.so.0",
-        "description": "Legitimate Linux PAM shared library",
-        "filesize": 65536,
-        "strings_blob": "dlsym pam_authenticate /etc/pam.d/",
-        "wide_strings": [],
-        "hex_bytes": "7F 45 4C 46 02 01 01 00"
-      }
-    ],
-    "explanation": "Legitimate libpam.so uses both dlsym and pam_authenticate; adding the hidden credential staging path eliminates false positives on system libraries."
-  }
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   }
+  ],
+  "explanation": "Combining config structure markers (`COUNTER=`, `URLS=`) with behavioral wide strings or RC4 opcodes separates Latrodectus cleanly from IT diagnostic tools."
+ },
+ {
+  "id": "yara-03-akira-esxi",
+  "kind": "yara",
+  "day": 10,
+  "title": "Akira Linux/ESXi Encryptor (ELF)",
+  "difficulty": "senior",
+  "pillar": "sigma_yara",
+  "scenario": "Write a YARA rule detecting Akira ESXi ELF encryptors using the ELF magic header (`7F 45 4C 46`), Akira's CLI flags (`--encryption_path`, `--share_file`), and `.akira` / `akira_readme.txt` ransom artifacts.",
+  "malware_family": "Akira",
+  "attack_ids": [
+   "T1486",
+   "T1490"
+  ],
+  "starter_rule": "rule Detect_Akira_ESXi_ELF {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Akira\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        // TODO: Add Akira CLI flags and ransom extension strings\n    condition:\n        $elf\n}\n",
+  "reference_rule": "rule Detect_Akira_ESXi_ELF {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"Akira\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        $f1 = \"--encryption_path\" ascii\n        $f2 = \"--share_file\" ascii\n        $f3 = \"--encryption_percent\" ascii\n        $r1 = \"akira_readme.txt\" ascii nocase\n        $r2 = \".akira\" ascii\n    condition:\n        $elf and filesize < 10MB and 2 of ($f*) and any of ($r*)\n}\n",
+  "hints": [
+   "Anchor on the ELF header `{ 7F 45 4C 46 }` and `filesize < 10MB`.",
+   "Require at least 2 Akira CLI switches (`--encryption_path`, `--share_file`, `--encryption_percent`) plus a ransom marker."
+  ],
+  "true_positives": [
+   {
+    "id": "tp-1",
+    "filename": "akira_esxi_x64",
+    "description": "Akira ESXi ELF64 encryptor",
+    "filesize": 1843200,
+    "strings_blob": "--encryption_path --encryption_percent --share_file akira_readme.txt .akira esxcli vm process kill",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   },
+   {
+    "id": "tp-2",
+    "filename": "akira_linux_v2",
+    "description": "Akira Linux variant",
+    "filesize": 1620000,
+    "strings_blob": "--encryption_path --share_file --nolog .akira",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   }
+  ],
+  "benign_negatives": [
+   {
+    "id": "bn-1",
+    "filename": "openssl",
+    "description": "Legitimate Linux OpenSSL ELF binary",
+    "filesize": 765432,
+    "strings_blob": "OpenSSL 3.0.13 --help aes-256-cbc",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   },
+   {
+    "id": "bn-2",
+    "filename": "esxi_backup_agent",
+    "description": "Legitimate VMware backup ELF referencing esxcli",
+    "filesize": 2100000,
+    "strings_blob": "esxcli vm process list --backup_path /vmfs/volumes",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   }
+  ],
+  "explanation": "Akira's cross-platform encryptor exposes distinct CLI switches for ESXi datastore targeting; combining those with ELF magic eliminates benign Linux admin tools."
+ },
+ {
+  "id": "yara-04-ransomhub-go",
+  "kind": "yara",
+  "day": 10,
+  "title": "RansomHub Go Encryptor & SafeMode Persistence",
+  "difficulty": "senior",
+  "pillar": "sigma_yara",
+  "scenario": "Create a YARA rule catching RansomHub Go encryptors that embed Go build metadata, `-pass` / `-safemode` CLI flags, and Shadow Copy deletion / `.rhub` extension strings.",
+  "malware_family": "RansomHub",
+  "attack_ids": [
+   "T1486",
+   "T1685"
+  ],
+  "starter_rule": "rule Detect_RansomHub_Go {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"RansomHub\"\n    strings:\n        $go = \"Go build ID:\" ascii\n        // TODO: Add RansomHub CLI flags and shadow-copy/note indicators\n    condition:\n        $go\n}\n",
+  "reference_rule": "rule Detect_RansomHub_Go {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"RansomHub\"\n    strings:\n        $go = \"Go build ID:\" ascii\n        $a1 = \"-safemode\" ascii\n        $a2 = \"-pass\" ascii\n        $a3 = \"-skipvm\" ascii\n        $s1 = \"vssadmin delete shadows /all /quiet\" ascii nocase\n        $s2 = \"HOW_TO_RECOVER_FILES\" ascii\n    condition:\n        $go and 2 of ($a*) and any of ($s*)\n}\n",
+  "hints": [
+   "Require the Go build ID marker, at least 2 RansomHub flags (`-safemode`, `-pass`, `-skipvm`), and either vssadmin deletion or the recovery note string."
+  ],
+  "true_positives": [
+   {
+    "id": "tp-1",
+    "filename": "rhub_win64.exe",
+    "description": "RansomHub Windows Go encryptor",
+    "filesize": 4200000,
+    "strings_blob": "Go build ID: x8f9a1 -safemode -pass -skipvm vssadmin delete shadows /all /quiet HOW_TO_RECOVER_FILES.txt",
+    "wide_strings": [],
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   },
+   {
+    "id": "tp-2",
+    "filename": "rhub_esxi_elf",
+    "description": "RansomHub Linux Go encryptor",
+    "filesize": 3900000,
+    "strings_blob": "Go build ID: 7c22d -pass -skipvm HOW_TO_RECOVER_FILES",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   }
+  ],
+  "benign_negatives": [
+   {
+    "id": "bn-1",
+    "filename": "rclone.exe",
+    "description": "Legitimate Go cloud sync tool",
+    "filesize": 52000000,
+    "strings_blob": "Go build ID: rclone-1.68 --config --transfers",
+    "wide_strings": [],
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   },
+   {
+    "id": "bn-2",
+    "filename": "backup_cli.exe",
+    "description": "Benign Go CLI with -pass flag only",
+    "filesize": 6100000,
+    "strings_blob": "Go build ID: corp-backup -pass -target /mnt/nas",
+    "wide_strings": [],
+    "hex_bytes": "4D 5A 90 00 03 00 00 00"
+   }
+  ],
+  "explanation": "Go binaries are large and share runtime strings; requiring multiple RansomHub-specific CLI flags plus ransom/VSS indicators keeps FP rates at 0%."
+ },
+ {
+  "id": "yara-05-socgholish-js",
+  "kind": "yara",
+  "day": 11,
+  "title": "SocGholish Fake-Update JavaScript Stage-1",
+  "difficulty": "intermediate",
+  "pillar": "sigma_yara",
+  "scenario": "Write a YARA rule identifying SocGholish `.js` fake browser update payloads that instantiate `WScript.Shell` or `MSXML2.XMLHTTP` via obfuscated ActiveXObject calls and stage PowerShell/cmd execution, without flagging benign Node.js or jQuery files.",
+  "malware_family": "SocGholish",
+  "attack_ids": [
+   "T1189",
+   "T1059"
+  ],
+  "starter_rule": "rule Detect_SocGholish_JS {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SocGholish\"\n    strings:\n        $ax = \"ActiveXObject\" ascii nocase\n        // TODO: Add WScript/XMLHTTP and obfuscation/eval regex markers\n    condition:\n        $ax\n}\n",
+  "reference_rule": "rule Detect_SocGholish_JS {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SocGholish\"\n    strings:\n        $ax = \"ActiveXObject\" ascii nocase\n        $s1 = \"WScript.Shell\" ascii nocase\n        $s2 = \"MSXML2.XMLHTTP\" ascii nocase\n        $r1 = /powershell(\\.exe)?\\s+-/i\n        $r2 = /fromCharCode\\s*\\(/i\n    condition:\n        filesize < 500KB and $ax and any of ($s*) and any of ($r*)\n}\n",
+  "hints": [
+   "Combine `filesize < 500KB`, `ActiveXObject`, at least one WSH/XMLHTTP object, and either a PowerShell regex or `fromCharCode(`."
+  ],
+  "true_positives": [
+   {
+    "id": "tp-1",
+    "filename": "Chrome.Update.js",
+    "description": "SocGholish fake Chrome update JS payload",
+    "filesize": 48210,
+    "strings_blob": "var sh = new ActiveXObject('WScript.Shell'); var d = String.fromCharCode(112,111); sh.Run('powershell.exe -enc ...');",
+    "wide_strings": [],
+    "hex_bytes": "76 61 72 20 73 68"
+   },
+   {
+    "id": "tp-2",
+    "filename": "Update_2026.js",
+    "description": "SocGholish XMLHTTP downloader stage",
+    "filesize": 31400,
+    "strings_blob": "var req = new ActiveXObject('MSXML2.XMLHTTP'); var p = String.fromCharCode(104,116,116,112);",
+    "wide_strings": [],
+    "hex_bytes": "76 61 72 20 72 65"
+   }
+  ],
+  "benign_negatives": [
+   {
+    "id": "bn-1",
+    "filename": "jquery-3.7.1.min.js",
+    "description": "Legitimate jQuery bundle with legacy ActiveXObject fallback",
+    "filesize": 89500,
+    "strings_blob": "function createStandardXHR(){try{return new window.ActiveXObject('Microsoft.XMLHTTP')}catch(e){}}",
+    "wide_strings": [],
+    "hex_bytes": "2F 2A 21 20 6A 51"
+   },
+   {
+    "id": "bn-2",
+    "filename": "app_bundle.js",
+    "description": "Modern frontend bundle using fromCharCode",
+    "filesize": 210000,
+    "strings_blob": "export function decode(arr){return String.fromCharCode(...arr);}",
+    "wide_strings": [],
+    "hex_bytes": "65 78 70 6F 72 74"
+   }
+  ],
+  "explanation": "Legacy web libraries like jQuery occasionally mention ActiveXObject, so requiring WScript.Shell/MSXML2.XMLHTTP alongside deobfuscation or PowerShell invocation prevents FPs."
+ },
+ {
+  "id": "yara-06-edge-spawn-implant",
+  "kind": "yara",
+  "day": 11,
+  "title": "Edge Appliance SPAWN / LD_PRELOAD Implant",
+  "difficulty": "principal",
+  "pillar": "sigma_yara",
+  "scenario": "Following edge VPN exploitations (CVE-2025-0282 / CVE-2025-22457), write a YARA rule detecting Linux ELF shared-object (`LD_PRELOAD`) credential-harvesting implants hooking `SSL_read` / `pam_authenticate` and writing to `/tmp/.ds_cache` or `/var/tmp/.ssl_log`.",
+  "malware_family": "SPAWN",
+  "attack_ids": [
+   "T1556",
+   "T1505"
+  ],
+  "starter_rule": "rule Detect_Edge_SPAWN_Implant {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SPAWN\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        // TODO: Add dlsym/RTLD_NEXT hook symbols and hidden credential log paths\n    condition:\n        $elf\n}\n",
+  "reference_rule": "rule Detect_Edge_SPAWN_Implant {\n    meta:\n        author = \"ThreatRamp\"\n        family = \"SPAWN\"\n    strings:\n        $elf = { 7F 45 4C 46 }\n        $h1 = \"dlsym\" ascii\n        $h2 = \"SSL_read\" ascii\n        $h3 = \"pam_authenticate\" ascii\n        $p1 = \"/tmp/.ds_cache\" ascii\n        $p2 = \"/var/tmp/.ssl_log\" ascii\n    condition:\n        $elf and filesize < 1MB and $h1 and any of ($h2, $h3) and any of ($p*)\n}\n",
+  "hints": [
+   "Combine ELF magic, `filesize < 1MB`, `dlsym`, an auth/SSL hook target (`SSL_read` or `pam_authenticate`), and a hidden staging path."
+  ],
+  "true_positives": [
+   {
+    "id": "tp-1",
+    "filename": "libds_hook.so",
+    "description": "Edge VPN LD_PRELOAD SSL credential harvester",
+    "filesize": 49152,
+    "strings_blob": "dlsym RTLD_NEXT SSL_read /tmp/.ds_cache DSID=",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   },
+   {
+    "id": "tp-2",
+    "filename": "libpam_shim.so",
+    "description": "PAM authentication interceptor implant",
+    "filesize": 36864,
+    "strings_blob": "dlsym pam_authenticate /var/tmp/.ssl_log",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   }
+  ],
+  "benign_negatives": [
+   {
+    "id": "bn-1",
+    "filename": "libssl.so.3",
+    "description": "Legitimate OpenSSL shared library",
+    "filesize": 680000,
+    "strings_blob": "SSL_read SSL_write OpenSSL 3.0",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   },
+   {
+    "id": "bn-2",
+    "filename": "libpam.so.0",
+    "description": "Legitimate Linux PAM shared library",
+    "filesize": 65536,
+    "strings_blob": "dlsym pam_authenticate /etc/pam.d/",
+    "wide_strings": [],
+    "hex_bytes": "7F 45 4C 46 02 01 01 00"
+   }
+  ],
+  "explanation": "Legitimate libpam.so uses both dlsym and pam_authenticate; adding the hidden credential staging path eliminates false positives on system libraries."
+ }
 ]

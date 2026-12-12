@@ -9,25 +9,25 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-# Default FSRS-4.5 weights (w0..w16)
+# Default FSRS-4.5 parameters (w0..w16)
 FSRS_WEIGHTS: tuple[float, ...] = (
-    0.4072,
-    1.1829,
-    3.1262,
-    15.4722,
-    7.2102,
-    0.5316,
-    1.0651,
-    0.0234,
-    1.616,
-    0.1544,
-    1.0824,
-    1.9813,
-    0.0953,
-    0.2975,
-    2.2042,
-    0.2407,
-    2.9466,
+    0.4872,
+    1.4003,
+    3.7145,
+    13.8206,
+    5.1618,
+    1.2298,
+    0.8975,
+    0.031,
+    1.6474,
+    0.1367,
+    1.0461,
+    2.1072,
+    0.0793,
+    0.3246,
+    1.587,
+    0.2272,
+    2.8755,
 )
 
 FACTOR = 19.0 / 81.0
@@ -66,7 +66,7 @@ def _clamp_difficulty(d: float) -> float:
 
 def _init_difficulty(rating: int) -> float:
     w = FSRS_WEIGHTS
-    return _clamp_difficulty(w[4] - math.exp(w[5] * (rating - 1)) + 1.0)
+    return _clamp_difficulty(w[4] - (rating - 3) * w[5])
 
 
 def _init_stability(rating: int) -> float:
@@ -93,7 +93,7 @@ def schedule_review(
             stability=round(s, 4),
             difficulty=round(d, 4),
             reps=1,
-            lapses=1 if rating == 1 else 0,
+            lapses=0,
             scheduled_days=ivl,
         )
 
@@ -120,7 +120,7 @@ def schedule_review(
         next_s = state.stability * (
             1.0
             + math.exp(w[8])
-            * (11.0 - next_d)
+            * (11.0 - state.difficulty)
             * (state.stability ** -w[9])
             * (math.exp(w[10] * (1.0 - r)) - 1.0)
             * hard_penalty

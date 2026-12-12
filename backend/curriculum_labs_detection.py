@@ -1,4 +1,4 @@
-"""Pre-verified 12 Detection Engineering Labs (6 Sigma + 6 YARA) grounded in 14-month threat history."""
+"""Authored detection labs: six Sigma and six YARA exercises with synthetic fixtures."""
 
 from __future__ import annotations
 
@@ -836,7 +836,7 @@ def build_yara_labs() -> list[YaraLab]:
                 "Create a YARA rule catching RansomHub Go encryptors that embed Go build metadata, "
                 "`-pass` / `-safemode` CLI flags, and Shadow Copy deletion / `.rhub` extension strings."
             ),
-            attack_ids=["T1486", "T1562"],
+            attack_ids=["T1486", "T1685"],
             starter_rule="""rule Detect_RansomHub_Go {
     meta:
         author = "ThreatRamp"

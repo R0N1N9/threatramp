@@ -1,40 +1,62 @@
-export type TimelineCategory =
-  | "edge_vpn"
-  | "ransomware_extortion"
-  | "infostealers_loaders"
-  | "cloud_identity"
-  | "attack_update"
-  | "os_kernel"
-  | "web_framework";
+/** Data shapes shared with the Python build (backend/core/models.py). */
 
-export type SourceType = "cisa_kev" | "mitre_attack" | "abuse_ch" | "advisory";
+export type BriefingKind = "kev" | "technique" | "software" | "group" | "campaign";
 
-export interface TimelineEvent {
+export type BriefingTheme =
+  | "edge_network"
+  | "identity_access"
+  | "servers_apps"
+  | "endpoint_os"
+  | "attack_techniques"
+  | "malware_tools"
+  | "threat_groups"
+  | "campaigns";
+
+/** One dated change copied from a public feed. */
+export interface BriefingItem {
   id: string;
+  kind: BriefingKind;
+  theme: BriefingTheme;
+  date: string;
   title: string;
-  date_utc: string;
-  category: TimelineCategory;
-  source_type: SourceType;
-  cve_ids: string[];
-  cwe_ids: string[];
-  attack_ids: string[];
-  malware_families: string[];
-  epss_score?: number | null;
-  epss_percentile?: number | null;
-  vendor?: string | null;
-  product?: string | null;
   summary: string;
-  why_it_matters: string;
+  source_name: "CISA KEV" | "MITRE ATT&CK";
   source_url: string;
+  priority?: number;
+  reasons?: string[];
+  cve?: string;
+  vendor?: string;
+  product?: string;
+  cwes?: string[];
+  ransomware?: boolean;
+  due_date?: string;
+  required_action?: string;
+  epss?: number;
+  epss_percentile?: number;
+  attack_id?: string;
+  tactics?: string[];
+  platforms?: string[];
+  aliases?: string[];
+  parent_name?: string;
+  first_seen?: string;
+  last_seen?: string;
 }
 
-export interface TimelineBundle {
-  lookback_months: number;
-  window_start_utc: string;
-  window_end_utc: string;
-  offline_mode: boolean;
-  total_events: number;
-  events: TimelineEvent[];
+export interface FeedMeta {
+  fetched_on: string;
+  coverage_start: string;
+  coverage_end: string;
+  sources: {
+    kev: { url: string; catalog_version: string };
+    epss: { url: string; score_date: string };
+    attack: { url: string; version: string };
+  };
+  kev_total_entries: number;
+  attack_technique_count: number;
+}
+
+export interface BriefingBundle extends FeedMeta {
+  items: BriefingItem[];
 }
 
 export interface SigmaLogFixture {
@@ -160,66 +182,37 @@ export interface TriageDrill {
   day: number;
   title: string;
   difficulty: "intermediate" | "senior" | "principal";
-  pillar: "triage_briefing";
   time_limit_seconds: number;
   briefing_context: string;
   items: TriageItem[];
 }
 
-export type FSRSDeckName =
-  | "kev_14m"
-  | "attack_delta"
-  | "malware_shifts"
-  | "diamond_stix";
+export type DeckName = "attack_delta" | "malware_shifts" | "diamond_stix" | "briefing";
 
-export interface FSRSCard {
+/** A review card: either an authored study note or one generated from a briefing item. */
+export interface ReviewCard {
   id: string;
-  deck: FSRSDeckName;
+  deck: DeckName;
+  origin: "study_note" | "feed";
   front: string;
   back: string;
-  tags: string[];
   cve_ids: string[];
   attack_ids: string[];
-  source_url: string;
+  source_url?: string | null;
   day_introduced: number;
 }
 
-export interface BenchmarksReport {
+export interface BuildCheck {
+  gate: string;
+  what: string;
+  passed: boolean;
+  checked_count: number;
+  failure_count: number;
+  errors: string[];
+}
+
+export interface BuildReport extends FeedMeta {
   overall_passed: boolean;
-  window_start_utc: string;
-  window_end_utc: string;
-  generated_at_utc: string;
-  counts: {
-    timeline_events: number;
-    sigma_labs: number;
-    yara_labs: number;
-    pivot_labs: number;
-    triage_drills: number;
-    fsrs_cards: number;
-  };
-  gates: Array<{
-    gate: string;
-    passed: boolean;
-    checked_count: number;
-    failure_count: number;
-    errors: string[];
-  }>;
-  triage_eval: {
-    passed: boolean;
-    drill_count: number;
-    total_items: number;
-    errors: string[];
-  };
-  fsrs_eval: {
-    passed: boolean;
-    checks: number;
-    errors: string[];
-    sample_trajectory: Array<{
-      rep: number;
-      rating?: string;
-      stability: number;
-      days: number;
-    }>;
-  };
-  coverage_errors: string[];
+  counts: Record<string, number>;
+  checks: BuildCheck[];
 }

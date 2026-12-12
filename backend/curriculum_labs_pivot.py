@@ -323,7 +323,7 @@ def build_pivot_labs() -> list[PivotLab]:
             expected_malicious_node_ids=["n1", "n2", "n3", "n4"],
             expected_decoy_node_ids=["n5", "n6"],
             expected_malware_family="RansomHub",
-            expected_attack_ids=["T1562", "T1486", "T1567"],
+            expected_attack_ids=["T1685", "T1486", "T1567"],
             diamond_model=DiamondModelSummary(
                 adversary="RansomHub Affiliate",
                 capability="BYOVD EDR Killer + Cross-Platform Go Encryptor",

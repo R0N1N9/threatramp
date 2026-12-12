@@ -4,19 +4,15 @@ import { ProgressProvider } from "@/components/ProgressProvider";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "ThreatRamp — 14-Month Return-to-Desk Threat Researcher Accelerator",
+  title: "ThreatRamp: back to the threat desk in 14 days",
   description:
-    "Personal $0/month deterministic threat research workbench covering the last 14 months of KEVs, ATT&CK updates, Sigma/YARA labs, infrastructure pivoting, and FSRS spaced repetition.",
+    "A personal catch-up plan for threat researchers returning from time away: what changed in CISA KEV and MITRE ATT&CK, hands-on detection, pivoting and triage practice, and spaced review.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="antialiased">
+    <html lang="en">
+      <body>
         <ProgressProvider>
           <AppShell>{children}</AppShell>
         </ProgressProvider>

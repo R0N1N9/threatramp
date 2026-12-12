@@ -1,108 +1,117 @@
-# ThreatRamp — 14-Month Return-to-Desk Threat Researcher Accelerator
+# ThreatRamp
 
-A personal, **\$0/month**, zero-hallucination, deterministically verified **Threat Researcher Return-to-Work Workbench** designed to close the exact last **14 months of real threat-landscape delta** and rebuild senior hands-on muscle memory in 14 days (~45 min/day).
+A personal 14-day plan for a threat researcher coming back to the desk after time away.
+You tell it when you stepped away; it shows what was added to CISA KEV and MITRE ATT&CK
+since then, then takes you through pivoting, detection-rule and triage practice, with
+spaced review so it sticks. About 45 minutes a day.
 
-- **Zero LLM API Keys · \$0/Month Static Hosting** — Deploys directly to **GitHub Pages** (`output: 'export'`).
-- **Privacy-First Local State** — All progress, lab completions, and FSRS-4.5 memory states live in `localStorage` with 1-click JSON backup & restore.
-- **Strict Defensive Scope** — Exclusively public-domain defensive threat data and defensive hunting/detection labs. Zero offensive exploit generation.
+It is a static site. No accounts, no API keys, no server. Progress stays in your browser
+and can be downloaded as a backup file.
 
----
+## What is real and what is written
 
-## Architecture & Deterministic Pipeline
-
-```mermaid
-flowchart LR
-    subgraph Ingest["1. 14-Month Threat Delta Ingestion (Python)"]
-        KEV["CISA KEV + FIRST EPSS"]
-        ATK["MITRE ATT&CK STIX 2.1"]
-        AB["abuse.ch Malware / C2"]
-        ADV["CISA / DFIR / Talos / Unit 42 / SANS"]
-    end
-
-    subgraph Verify["2. 4-Gate Deterministic Verifier"]
-        G1["Gate 1: Date-Window & Canonical IDs"]
-        G2["Gate 2: Sigma/YARA 100% TP / 0% FP"]
-        G3["Gate 3: Pivot Graph & Decoy Hygiene"]
-        G4["Gate 4: Official HTTPS Provenance"]
-    end
-
-    subgraph Data["3. Git-Versioned Curriculum"]
-        CUR["curriculum/*.json + labs/ + decks/"]
-    end
-
-    subgraph UI["4. $0/mo Static Next.js Cockpit (GitHub Pages)"]
-        MP["14-Day Mission Planner"]
-        TL["14-Month Delta Timeline"]
-        LAB["In-Browser Sigma / YARA / Pivot / Triage Labs"]
-        FSRS["FSRS-4.5 Spaced Repetition Deck"]
-        BM["/benchmarks & X-Ray Mode"]
-    end
-
-    KEV & ATK & AB & ADV --> G1 --> G4 --> CUR
-    G2 & G3 --> CUR
-    CUR --> MP & TL & LAB & FSRS & BM
-```
-
----
-
-## Preloaded Curriculum & Offline Eval Results
-
-Verified deterministically on every PR via `pytest` and `python -m evals.run_benchmarks --offline`:
-
-| Verification Check | Scope | Result |
+| | Where it comes from | How far to trust it |
 | --- | --- | --- |
-| **Gate 1 — Historical Date-Window & Canonical ID** | 33 14-month timeline events (CISA KEV, ATT&CK, abuse.ch, advisories) | **PASS (33/33, 0 failures)** |
-| **Gate 2 — Lab Solvability & Non-Triviality** | 12 Detection Labs (6 Sigma + 6 YARA): 100% TP catch, 0% benign FP, naive-rule rejection | **PASS (12/12, 0 failures)** |
-| **Gate 3 — Pivot-Lab Ground-Truth & Decoy Hygiene** | 8 Infrastructure Pivot Labs (reachable paths + CDN/DNS/RFC1918 decoys) | **PASS (8/8, 0 failures)** |
-| **Gate 4 — Primary Source Provenance** | 97 items (33 timeline events + 64 FSRS cards) verified against allowlisted HTTPS domains | **PASS (97/97, 0 failures)** |
-| **Timed Morning Standup Triage Rubric** | 6 Timed 5-minute drills (36 mixed KEV/EPSS/decoy alerts) | **PASS (6/6)** |
-| **FSRS-4.5 Scheduler Determinism** | 5 invariants (reproducibility, monotonic stability/intervals, lapse decay, retrievability) | **PASS (5/5)** |
+| Briefing | Copied from three public feeds: CISA KEV, FIRST EPSS, MITRE ATT&CK | As far as you trust those feeds. Nothing is written, summarised or re-dated by hand. |
+| Themes and reading order | Keyword sort on vendor and product; ranking by ransomware use, EPSS and theme | Mechanical. A theme can be wrong for an unusual product. |
+| Labs, drills, study notes | Written by hand as training scenarios with synthetic samples | They are exercises, not incident reports. The app labels them as such. KEV status and EPSS shown on a drill are filled in from the feeds at build time. |
 
----
+The in-app **Sources** page shows the same thing with the feed versions and dates of the
+build you are looking at.
 
-## Repository Structure
+## How it fits together
 
 ```text
-threatramp/
-├── backend/
-│   ├── core/
-│   │   ├── models.py          # Typed IR (TimelineEvent, SigmaLab, YaraLab, PivotLab, TriageDrill, FSRSCard)
-│   │   ├── evaluators.py      # Deterministic Sigma & YARA evaluators (mirrored in frontend TypeScript)
-│   │   ├── fsrs.py            # Deterministic FSRS-4.5 scheduler math
-│   │   └── verifier.py        # 4-Gate Deterministic Verifier
-│   ├── ingest/                # Async rate-limit-safe connectors (KEV/EPSS, ATT&CK STIX, abuse.ch, RSS)
-│   ├── build_curriculum.py    # Generates pre-verified curriculum JSON packs
-│   └── tests/                 # Full pytest unit & verifier suite
-├── curriculum/                # Git-versioned 14-month delta, 26 hands-on labs, 64 FSRS cards, benchmarks report
-├── evals/
-│   └── run_benchmarks.py      # Offline-safe verification & benchmark harness
-├── frontend/                  # Next.js (output: 'export') TypeScript + Tailwind dark-mode cockpit
-└── .github/workflows/
-    ├── ci.yml                 # PR gate: pytest + offline benchmarks + static Next.js build
-    └── refresh-delta.yml      # Weekly Monday 06:00 UTC cron + GitHub Pages auto-deploy
+backend/ingest/feeds.py        fetch the three feeds -> curriculum/feeds/snapshot.json
+backend/briefing.py            snapshot -> briefing items (theme + reading order)
+backend/curriculum_*.py        the authored labs, drills and study notes
+backend/core/verifier.py       build checks
+backend/core/evaluators.py     Sigma and YARA graders (reference implementation)
+backend/build_curriculum.py    snapshot + authored content -> curriculum/*.json, runs every check
+frontend/                      Next.js static site; reads ../curriculum at build time
+frontend/src/lib/evaluators.ts the same graders, running in the browser
 ```
 
----
+### Checks run on every build
 
-## 2-Step \$0/Month GitHub Pages Deployment
+1. **Feed consistency.** Briefing items equal the feed records they came from. Every CVE,
+   KEV flag, EPSS score and ATT&CK ID used in a lab, drill or study note matches the
+   snapshot; revoked or non-existent technique IDs fail the build.
+2. **Detection labs.** Each reference rule catches every malicious sample with no false
+   positives, the starter rule does not pass, and no single clause of a Sigma reference
+   passes on its own.
+3. **Pivot labs.** Every malicious node is reachable from the starting indicator, every
+   lab has a benign decoy, and node flags agree with the answer key.
+4. **Source links.** HTTPS, a known primary-source domain, and a specific page rather
+   than a homepage. Links are not fetched.
+5. **Triage drills** and **review scheduler** sanity checks.
 
-1. **Enable GitHub Pages** in your repository: go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-2. **Run the workflow**: push to `main` (or manually trigger **Actions → Weekly 14-Month Delta Refresh & GitHub Pages Deploy → Run workflow**). Every Monday at `06:00 UTC`, ThreatRamp refreshes the rolling 14-month threat delta, runs all 4 verification gates, and redeploys your static cockpit to `https://<your-username>.github.io/<repo-name>/`.
+The browser graders are tested against the Python graders on 114 rules
+(`curriculum/labs/grader_vectors.json`), so a rule gets the same grade in both.
 
----
+What the checks cannot do: tell you whether an authored scenario is a fair picture of a
+real intrusion.
 
-## Local Development
+### Grader limits
+
+The graders cover the common core, not the full languages. Sigma: field matching with
+`contains`, `startswith`, `endswith`, `all`, `re`, `cidr`, wildcards, keyword lists and
+boolean conditions with `1 of` / `all of`. YARA: text strings (`ascii`, `wide`, `nocase`,
+`fullword`), hex strings with wildcards and jumps, regex strings, `filesize`, `uint16`,
+string counts and `of` quantifiers. Anything else is reported as unsupported rather than
+silently mis-graded.
+
+## Run it locally
 
 ```bash
-# 1. Backend tests & offline verification benchmarks
 python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
-.venv/bin/pytest -v
-.venv/bin/python -m evals.run_benchmarks --offline
-
-# 2. Frontend workbench (dev or static export)
-cd frontend
-npm ci
-npm run dev       # http://localhost:3000
-npm run build     # Static export to frontend/out/
 ```
+
+```bash
+.venv/bin/pip install -r backend/requirements.txt
+```
+
+```bash
+.venv/bin/pytest -q
+```
+
+```bash
+cd frontend && npm ci && npm test && npm run dev
+```
+
+## Refresh the feed data
+
+```bash
+.venv/bin/python -m backend.ingest.feeds
+```
+
+```bash
+.venv/bin/python -m backend.build_curriculum
+```
+
+The first command rewrites `curriculum/feeds/snapshot.json` from the live feeds and fails
+if any feed cannot be fetched or looks truncated. The second rebuilds the app data and
+fails if any check fails. Commit both results. To compare the committed snapshot with the
+live feeds without changing anything:
+
+```bash
+.venv/bin/python -m backend.ingest.feeds --check
+```
+
+The snapshot keeps two years of records, so the app can cover a gap of up to two years.
+
+## Deploy to GitHub Pages
+
+1. In the repository, set **Settings → Pages → Source** to **GitHub Actions**.
+2. Push to `main`. The *Refresh feeds and deploy* workflow publishes the committed
+   snapshot. It also runs every Monday and on demand, fetching fresh feeds first.
+
+A scheduled run that cannot fetch a feed, or that fails a check, fails outright and leaves
+the live site untouched. It never falls back to older data silently. Scheduled runs deploy
+fresh data without committing it; run the refresh commands above when you want the
+repository's snapshot updated too.
+
+## Scope
+
+Defensive only: public vulnerability and technique data, detection writing, infrastructure
+analysis and triage. No exploit code.

@@ -1,57 +1,64 @@
-"""Typed Intermediate Representation (IR) for ThreatRamp."""
+"""Typed data models for ThreatRamp feed items and authored training content."""
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 
-TimelineCategory = Literal[
-    "edge_vpn",
-    "ransomware_extortion",
-    "infostealers_loaders",
-    "cloud_identity",
-    "attack_update",
-    "os_kernel",
-    "web_framework",
-]
-
-SourceType = Literal["cisa_kev", "mitre_attack", "abuse_ch", "advisory"]
-
 Difficulty = Literal["intermediate", "senior", "principal"]
 
-Pillar = Literal[
-    "landscape_delta",
-    "infra_pivoting",
-    "sigma_yara",
-    "attack_mapping",
-    "triage_briefing",
+BriefingKind = Literal["kev", "technique", "software", "group", "campaign"]
+
+BriefingTheme = Literal[
+    "edge_network",
+    "identity_access",
+    "servers_apps",
+    "endpoint_os",
+    "attack_techniques",
+    "malware_tools",
+    "threat_groups",
+    "campaigns",
 ]
 
 
-class TimelineEvent(BaseModel):
-    """Canonical 14-month threat landscape delta event."""
+class BriefingItem(BaseModel):
+    """One dated change taken from a public feed. Every field traces to a feed record."""
 
     id: str
+    kind: BriefingKind
+    theme: BriefingTheme
+    date: str = Field(description="KEV date added, or ATT&CK object creation date (YYYY-MM-DD)")
     title: str
-    date_utc: str = Field(description="ISO-8601 UTC date (YYYY-MM-DD)")
-    category: TimelineCategory
-    source_type: SourceType
-    cve_ids: list[str] = Field(default_factory=list)
-    cwe_ids: list[str] = Field(default_factory=list)
-    attack_ids: list[str] = Field(default_factory=list)
-    malware_families: list[str] = Field(default_factory=list)
-    epss_score: float | None = Field(default=None, ge=0.0, le=1.0)
-    epss_percentile: float | None = Field(default=None, ge=0.0, le=1.0)
+    summary: str
+    source_name: Literal["CISA KEV", "MITRE ATT&CK"]
+    source_url: str
+    priority: int = Field(ge=0, description="Higher reads first; see reasons")
+    reasons: list[str] = Field(default_factory=list)
+
+    # KEV records
+    cve: str | None = None
     vendor: str | None = None
     product: str | None = None
-    summary: str
-    why_it_matters: str
-    source_url: str
+    cwes: list[str] = Field(default_factory=list)
+    ransomware: bool = False
+    due_date: str | None = None
+    required_action: str | None = None
+    epss: float | None = Field(default=None, ge=0.0, le=1.0)
+    epss_percentile: float | None = Field(default=None, ge=0.0, le=1.0)
 
-    @field_validator("date_utc")
+    # ATT&CK records
+    attack_id: str | None = None
+    tactics: list[str] = Field(default_factory=list)
+    platforms: list[str] = Field(default_factory=list)
+    aliases: list[str] = Field(default_factory=list)
+    parent_name: str | None = None
+    first_seen: str | None = None
+    last_seen: str | None = None
+
+    @field_validator("date")
     @classmethod
     def _validate_iso_date(cls, value: str) -> str:
         date.fromisoformat(value)
@@ -225,7 +232,7 @@ class TriageDrill(BaseModel):
     items: list[TriageItem] = Field(min_length=4)
 
 
-FSRSDeckName = Literal["kev_14m", "attack_delta", "malware_shifts", "diamond_stix"]
+FSRSDeckName = Literal["attack_delta", "malware_shifts", "diamond_stix"]
 
 
 class FSRSCard(BaseModel):
@@ -238,14 +245,15 @@ class FSRSCard(BaseModel):
     tags: list[str] = Field(default_factory=list)
     cve_ids: list[str] = Field(default_factory=list)
     attack_ids: list[str] = Field(default_factory=list)
-    source_url: str
+    source_url: str | None = None
     day_introduced: int = Field(ge=1, le=14)
 
 
 class GateCheckResult(BaseModel):
-    """Result of a single deterministic verification gate."""
+    """Result of one build check."""
 
     gate: str
+    what: str = ""
     passed: bool
     checked_count: int
     failure_count: int
@@ -253,12 +261,5 @@ class GateCheckResult(BaseModel):
 
 
 class VerificationReport(BaseModel):
-    """Aggregate report from the 4-gate deterministic verifier."""
-
-    generated_at_utc: str = Field(
-        default_factory=lambda: datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    )
-    window_start_utc: str
-    window_end_utc: str
     all_passed: bool
     gates: list[GateCheckResult]
