@@ -32,7 +32,7 @@ a design choice.
 
 ## Non-goals
 
-No multiplayer, auth or cloud deployment. No real company names or real IOCs; real reference data is allowed (see Data policy). No points, streaks or badges:
+No multiplayer, auth or cloud deployment. Real incidents are allowed (see Data policy); victims are always renamed. No points, streaks or badges:
 progress is shown as skill and calibration. No live web scraping: injects come from scenario files.
 
 ## Core loop
@@ -93,13 +93,15 @@ debrief_notes: "What a senior analyst would have done, step by step."
 Pending decision (see plan): each key judgment may also carry `outcome: true|false` so Brier is scored against
 what happened and `true_probability` is shown as the evidence-justified target.
 
-**Data policy (decided 2026-12-12: real references, invented incidents).** Realism is a top priority.
-- Real: ATT&CK / ATLAS technique IDs, CVEs with KEV status and EPSS, real malware and tool families as context,
-  real report / feed / alert formats (vendor report layout, MISP/STIX-style CSV, EDR JSON), Admiralty ratings.
-- Invented: victim orgs, the actor behind each incident, domains (`.example` only), IPs (only 192.0.2.0/24,
-  198.51.100.0/24, 203.0.113.0/24), hashes.
-- Never make a real named group the ground-truth actor of an invented incident (teaches false attribution).
-  Real groups may appear only as claims the player must weigh (dark-web chatter, vendor speculation).
+**Data policy (decided 2026-12-12: retell real public incidents).** Realism is a top priority.
+- Each scenario is rebuilt from published reporting: real actor (or "unattributed" if reporting named none),
+  real malware, ATT&CK / ATLAS IDs and historical IOCs. Every real-sourced inject cites its source URL.
+- Ground truth = what published reporting concluded. Where reporting is uncertain or disagrees, say so and set
+  target probabilities to match. Never invent an attribution the reporting does not support.
+- Victim organisations are always renamed / fictional (e.g. Halverson Regional Health).
+- IOCs are stored and displayed defanged (`hxxp`, `[.]`) so nothing is clickable in the repo or exports.
+- Simulated glue (stakeholder emails, the victim's own alerts) is allowed but each inject is marked
+  `provenance: real | simulated` so the player and debrief can tell them apart.
 
 ## Scoring and feedback
 
