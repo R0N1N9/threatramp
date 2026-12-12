@@ -3,6 +3,7 @@ import { getLessons } from "@/engine/load-scenarios";
 import { TIERS } from "@/engine/lesson-schema";
 import { allProgress } from "@/server/academy";
 import { Badge } from "@/components/ui/badge";
+import { Tag, TIER_TAG } from "@/components/ui/tag";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/debrief/reveal";
 
@@ -19,12 +20,16 @@ export default async function AcademyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-6 py-10">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Academy</h1>
+        <p className="eyebrow">Feed analyst → principal</p>
+        <h1 className="text-3xl font-semibold">Academy</h1>
         <p className="max-w-2xl text-muted">
           Short lessons that take you from analyst to principal. Each one is a single idea, a real example, then a drill.
           Practise it in a scenario straight after.
         </p>
-        <p className="text-sm text-muted">{doneCount} of {lessons.length} lessons complete</p>
+        <div className="flex max-w-sm items-center gap-3">
+          <div className="h-1.5 flex-1 bg-panel-2" aria-hidden><div className="h-full bg-accent" style={{ width: `${(doneCount / Math.max(lessons.length, 1)) * 100}%` }} /></div>
+          <p className="font-mono text-xs text-muted">{doneCount}/{lessons.length} lessons</p>
+        </div>
         {next && (
           <Button asChild variant="primary" className="mt-2">
             <Link href={`/academy/${next.id}`}>{progress.has(next.id) ? "Resume" : "Start"}: {next.title}</Link>
@@ -46,8 +51,9 @@ export default async function AcademyPage() {
               />
               <Reveal delay={ti * 0.08}>
                 <div className="flex flex-wrap items-baseline gap-2">
+                  <Tag tone={TIER_TAG[n]?.tone}>{TIER_TAG[n]?.code}</Tag>
                   <h2 id={`tier-${n}`} className="text-lg font-semibold">Tier {n}: {tier.name}</h2>
-                  <span className="text-sm text-muted">{tier.focus}</span>
+                  <span className="eyebrow">{tier.focus}</span>
                   {tierDone && <Badge>Complete</Badge>}
                 </div>
                 {tierLessons.length === 0 ? (
@@ -61,11 +67,11 @@ export default async function AcademyPage() {
                         <li key={l.id}>
                           <Link
                             href={`/academy/${l.id}`}
-                            className="block h-full rounded-lg border border-border bg-panel p-4 transition hover:-translate-y-0.5 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                            className="block h-full border border-border bg-panel p-4 transition hover:-translate-y-0.5 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span className="font-medium">{l.title}</span>
-                              <span className={`shrink-0 text-xs ${p?.status === "completed" ? "text-good" : "text-muted"}`}>{status}</span>
+                              <span className={`shrink-0 font-mono text-xs ${p?.status === "completed" ? "text-good" : "text-muted"}`}>{status}</span>
                             </div>
                             <p className="mt-1 text-sm text-muted">{l.summary}</p>
                             {p?.status === "completed" && p.total > 0 && (

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { StartButton } from "@/components/start-button";
 import { nextLesson, allProgress } from "@/server/academy";
 import { TIERS } from "@/engine/lesson-schema";
+import { Tag, TIER_TAG } from "@/components/ui/tag";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +28,21 @@ export default async function Home() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-10 px-6 py-10">
+      <header>
+        <h1 className="cursor font-mono text-5xl font-bold tracking-tight text-accent">threatramp</h1>
+        <p className="mt-3 font-mono text-sm text-muted">
+          judgment under uncertainty, one inject at a time. <span className="text-text">feed analyst</span> → <span className="text-text">principal</span>.
+        </p>
+      </header>
+
       {/* Principle 1: one obvious Continue button. */}
-      <section aria-labelledby="continue-h" className="rounded-lg border border-border bg-panel p-6">
+      <section aria-labelledby="continue-h" className="border border-l-2 border-border border-l-accent bg-panel p-6">
         {active && activeScenario ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 id="continue-h" className="text-sm font-medium text-muted">Continue where you left off</h1>
+              <h2 id="continue-h" className="eyebrow">Continue where you left off</h2>
               <p className="mt-1 text-xl font-semibold">{activeScenario.title}</p>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 font-mono text-xs text-muted">
                 Phase {activeScenario.phase} · Sim day {active.currentDay} of {activeScenario.days.length} · last worked {ago(active.updatedAt)}
               </p>
             </div>
@@ -45,7 +53,7 @@ export default async function Home() {
         ) : first ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 id="continue-h" className="text-sm font-medium text-muted">Start here</h1>
+              <h2 id="continue-h" className="eyebrow">Start here</h2>
               <p className="mt-1 text-xl font-semibold">{first.title}</p>
               <p className="mt-1 max-w-xl text-sm text-muted">{first.summary}</p>
             </div>
@@ -58,10 +66,10 @@ export default async function Home() {
 
       {/* Learn, then practise: the next Academy lesson sits right under Continue. */}
       {lesson && (
-        <section aria-labelledby="lesson-h" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-panel p-5">
+        <section aria-labelledby="lesson-h" className="flex flex-wrap items-center justify-between gap-4 border border-border bg-panel p-5">
           <div>
-            <h2 id="lesson-h" className="text-sm font-medium text-muted">Next Academy lesson · Tier {lesson.tier}: {TIERS[lesson.tier].name}</h2>
-            <p className="mt-1 font-semibold">{lesson.title}</p>
+            <h2 id="lesson-h" className="eyebrow">Next Academy lesson · Tier {lesson.tier}: {TIERS[lesson.tier].name}</h2>
+            <p className="mt-2 flex items-center gap-2 font-semibold"><Tag tone={TIER_TAG[lesson.tier]?.tone}>{TIER_TAG[lesson.tier]?.code}</Tag>{lesson.title}</p>
             <p className="mt-1 max-w-xl text-sm text-muted">{lesson.summary} ({lesson.minutes} min)</p>
           </div>
           <Button asChild><Link href={`/academy/${lesson.id}`}>{progress.has(lesson.id) ? "Resume lesson" : "Start lesson"}</Link></Button>
@@ -69,7 +77,7 @@ export default async function Home() {
       )}
 
       <section aria-labelledby="recent-h">
-        <h2 id="recent-h" className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Recent debriefs</h2>
+        <h2 id="recent-h" className="eyebrow rule-under mb-3">Recent debriefs</h2>
         {done.length === 0 ? (
           <p className="text-sm text-muted">Finish a scenario to see its debrief here.</p>
         ) : (

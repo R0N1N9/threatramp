@@ -11,6 +11,7 @@ import { getLessons, getScenario } from "@/engine/load-scenarios";
 import { saveProgress } from "./academy";
 import { canEndDay, canSubmit } from "@/engine/sim-clock";
 import {
+  THEMES,
   createRun, getRun, getWorkspace, lastEvent, logEvent, putSetting, touchRun, updateEventPayload,
   upsertDocument, upsertInjectState, upsertJudgment,
 } from "./runs";
@@ -101,6 +102,11 @@ export async function logHint(runId: string, label: string) {
 
 export async function updateSetting(key: "funMode" | "achievements", value: boolean) {
   await putSetting(z.enum(["funMode", "achievements"]).parse(key), z.boolean().parse(value));
+  revalidatePath("/", "layout");
+}
+
+export async function updateTheme(theme: string) {
+  await putSetting("theme", z.enum(THEMES).parse(theme));
   revalidatePath("/", "layout");
 }
 

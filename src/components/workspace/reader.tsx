@@ -113,7 +113,7 @@ export function BriefView({ s }: { s: PlayerScenario }) {
   return (
     <article className="space-y-5 p-5 text-sm leading-relaxed">
       <header>
-        <p className="text-xs uppercase tracking-wide text-muted">Scenario brief · Phase {s.phase}</p>
+        <p className="eyebrow">Scenario brief · Phase {s.phase}</p>
         <h2 className="text-xl font-semibold">{s.title}</h2>
         <p className="mt-1 text-muted">{s.summary}</p>
       </header>

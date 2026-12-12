@@ -9,7 +9,7 @@ export function SettingToggle({ name, value, title, description, disabled }: {
   const [on, setOn] = useOptimistic(value);
   const [, start] = useTransition();
   return (
-    <div className={cn("flex items-start justify-between gap-6 rounded-lg border border-border bg-panel p-4", disabled && "opacity-60")}>
+    <div className={cn("flex items-start justify-between gap-6 border border-border bg-panel p-4", disabled && "opacity-60")}>
       <div>
         <p id={`${name}-label`} className="font-medium">{title}</p>
         <p className="mt-1 text-sm text-muted">{description}</p>

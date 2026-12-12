@@ -3,9 +3,16 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { SourceBadge } from "./source-badge";
+import { Tag, type Tone } from "@/components/ui/tag";
 import type { Workspace } from "@/server/runs";
 
 type Inject = Workspace["injects"][number];
+
+/** Short coloured codes so the queue can be scanned by source type, rootkit-style. */
+const TYPE_TAG: Record<string, { code: string; tone: Tone }> = {
+  vendor_report: { code: "RPT", tone: "blue" }, ioc_feed: { code: "IOC", tone: "green" }, soc_alert: { code: "SOC", tone: "red" },
+  darkweb: { code: "DRK", tone: "purple" }, email: { code: "MAIL", tone: "yellow" }, news: { code: "NEWS", tone: "muted" },
+};
 
 const TYPE_LABEL: Record<string, string> = {
   vendor_report: "Vendor report", ioc_feed: "IOC feed", soc_alert: "SOC alert",
@@ -29,8 +36,8 @@ export function Inbox({ injects, dates, selected, onSelect, currentDay }: {
     <nav aria-label="Inbox" data-tour="inbox" className="flex h-full flex-col">
       <div className="border-b border-border px-3 py-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Inbox</h2>
-          <span className="text-xs text-muted">{unread} unread</span>
+          <h2 className="eyebrow !text-text">Inbox</h2>
+          <span className="font-mono text-xs text-muted">{unread} unread</span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Filter by source type">
           <FilterChip active={filter === null} onClick={() => setFilter(null)}>All</FilterChip>
@@ -52,7 +59,7 @@ export function Inbox({ injects, dates, selected, onSelect, currentDay }: {
         </button>
         {days.map((d) => (
           <section key={d} aria-label={`Sim day ${d}`}>
-            <h3 className="sticky top-0 bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            <h3 className="sticky top-0 bg-panel eyebrow px-3 py-1.5">
               Day {d} · {dates.find((x) => x.day === d)?.date}
             </h3>
             <ul>
@@ -79,7 +86,10 @@ export function Inbox({ injects, dates, selected, onSelect, currentDay }: {
                         {i.title}
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-                        <span>{TYPE_LABEL[i.type]}</span>
+                        <Tag tone={TYPE_TAG[i.type]?.tone ?? "muted"} title={TYPE_LABEL[i.type]}>
+                          <span aria-hidden>{TYPE_TAG[i.type]?.code ?? i.type}</span>
+                          <span className="sr-only">{TYPE_LABEL[i.type]}</span>
+                        </Tag>
                         <SourceBadge reliability={i.source.reliability} credibility={i.source.credibility} />
                         {i.flagged && <span className="text-warn">⚑ flagged</span>}
                       </span>
@@ -100,7 +110,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={cn("rounded border px-2 py-0.5 text-xs cursor-pointer", active ? "border-accent text-accent" : "border-border text-muted hover:text-text")}
+      className={cn("border px-2 py-0.5 font-mono text-[0.6875rem] uppercase tracking-wider cursor-pointer", active ? "border-accent text-accent" : "border-border text-muted hover:text-text")}
     >
       {children}
     </button>

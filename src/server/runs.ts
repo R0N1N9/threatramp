@@ -26,6 +26,7 @@ export function playerView(s: Scenario) {
     title: s.title,
     summary: s.summary,
     phase: s.phase,
+    incidentYear: s.incident_year,
     skills: s.skills,
     estSessions: s.est_sessions,
     org: s.setting.org,
@@ -165,8 +166,13 @@ export async function upsertJudgment(runId: string, judgmentId: string, entry: J
 /* Settings                                                            */
 /* ------------------------------------------------------------------ */
 
+export const THEMES = ["classic", "arctic", "phosphor", "amber", "light"] as const;
+export type Theme = (typeof THEMES)[number];
+
 export interface AppSettings {
-  /** Ops-room look and extra motion. */
+  /** Colour theme (html[data-theme]). */
+  theme: Theme;
+  /** Screen effects (grid, scanlines, glow) and extra motion. */
   funMode: boolean;
   /** XP, badges and achievements; only meaningful in fun mode. Off by default. */
   achievements: boolean;
@@ -176,10 +182,11 @@ export async function getSettings(): Promise<AppSettings> {
   const db = await getDb();
   const rows = await db.select().from(settings);
   const m = new Map(rows.map((r) => [r.key, r.value]));
-  return { funMode: m.get("funMode") === "true", achievements: m.get("achievements") === "true" };
+  const theme = THEMES.find((t) => t === m.get("theme")) ?? "classic";
+  return { theme, funMode: m.get("funMode") === "true", achievements: m.get("achievements") === "true" };
 }
 
-export async function putSetting(key: keyof AppSettings, value: boolean) {
+export async function putSetting(key: keyof AppSettings, value: boolean | string) {
   const db = await getDb();
   await db.insert(settings).values({ key, value: String(value) }).onConflictDoUpdate({ target: settings.key, set: { value: String(value) } });
 }

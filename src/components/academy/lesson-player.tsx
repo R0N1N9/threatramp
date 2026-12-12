@@ -140,7 +140,7 @@ type HeadingRef = React.RefObject<HTMLHeadingElement | null>;
 function H({ children, headingRef, eyebrow }: { children: React.ReactNode; headingRef: HeadingRef; eyebrow: string }) {
   return (
     <>
-      <p className="text-xs font-semibold uppercase tracking-wide text-accent">{eyebrow}</p>
+      <p className="eyebrow !text-accent">{eyebrow}</p>
       <h2 id="section-h" ref={headingRef} tabIndex={-1} className="mb-4 mt-1 text-lg font-semibold outline-none">{children}</h2>
     </>
   );
@@ -284,7 +284,7 @@ function Rewrite({ section, answer, onAnswer }: { section: Extract<Section, { ki
       </ul>
       {passed || revealed ? (
         <div className="rounded-md bg-panel-2 p-3 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Model answer</p>
+          <p className="eyebrow">Model answer</p>
           <p className="mt-1">{section.model_answer}</p>
         </div>
       ) : (

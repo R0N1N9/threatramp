@@ -18,6 +18,8 @@
     "node": ">=20.9"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@libsql/client": "^0.18.0",
     "@radix-ui/react-slider": "^1.6.4",
     "@radix-ui/react-slot": "^1.5.3",

@@ -31,3 +31,4 @@ frontend/npm-debug.log*
 /playwright-report/
 *.tsbuildinfo
 /.next-e2e/
+/.next-shot/
