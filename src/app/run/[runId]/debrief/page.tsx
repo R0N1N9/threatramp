@@ -229,7 +229,7 @@ function AchReport({ ach }: { ach: NonNullable<Awaited<ReturnType<typeof getDebr
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="border border-border p-3">
           <p className="eyebrow">Your matrix pointed to</p>
-          <p className="mt-1 font-medium">{ach.leader ? ach.leader.label : "Nothing rated"}</p>
+          <p className="mt-1 font-medium">{ach.leader ? ach.leader.label : "No single leader"}</p>
         </div>
         <div className="border border-border p-3">
           <p className="eyebrow">Reporting supports</p>
@@ -246,7 +246,7 @@ function AchReport({ ach }: { ach: NonNullable<Awaited<ReturnType<typeof getDebr
             ? "Your least-inconsistent hypothesis is the one reporting supports."
             : ach.leader
               ? "Your matrix led somewhere else. Look below for the evidence you read differently or never pinned."
-              : "You didn't rate the matrix, so it couldn't help you choose."}
+              : "Your matrix didn't single out one hypothesis (nothing rated, or a tie). Inconsistent evidence is what separates them."}
         </p>
       )}
       {ach.comparison.length > 0 && (

@@ -66,7 +66,8 @@ function AnalysisBody({ scenario, analysis: a, onChange, injectTitle, coach, exp
   const [newHyp, setNewHyp] = useState("");
   const scores = scoreHypotheses(a);
   const anyRated = scores.some((s) => s.rated > 0);
-  const leader = anyRated ? scores[0] : undefined;
+  // A leader only exists when one hypothesis is strictly less inconsistent than the rest.
+  const leader = anyRated && scores[0] && (scores.length < 2 || scores[0].inconsistency < scores[1]!.inconsistency) ? scores[0] : undefined;
   const sensitive = new Set(anyRated ? sensitiveItems(a) : []);
   const diag = new Map(a.evidence.map((e) => [e.id, isDiagnostic(a, e.id)]));
   const nonDiag = [...diag.values()].filter((d) => d === false).length;
@@ -176,7 +177,7 @@ function AnalysisBody({ scenario, analysis: a, onChange, injectTitle, coach, exp
                             onChange={(ev) => patchEvidence(e.id, { text: ev.target.value || " " })}
                             className="w-full bg-transparent" />
                           <span className="mt-0.5 flex flex-wrap gap-1 text-xs text-muted">
-                            {e.inject ? <span>from {injectTitle(e.inject) ?? e.inject}</span> : <span>your note</span>}
+                            {e.inject ? <span title={injectTitle(e.inject)}>📌 pinned inject</span> : <span>your note</span>}
                             {sensitive.has(e.id) && <Tag tone="yellow" title="If this item is wrong or deceptive, your leading hypothesis changes. Check it first.">hinges on</Tag>}
                           </span>
                         </td>

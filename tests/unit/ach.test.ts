@@ -60,3 +60,22 @@ describe("ACH scoring", () => {
     expect(nextId("hc", [])).toBe("hc1");
   });
 });
+
+import { getScenarios } from "@/engine/load-scenarios";
+
+describe("scenario ACH references", () => {
+  // A reference matrix that points away from its own answer would teach the wrong lesson.
+  for (const s of getScenarios().values()) {
+    if (!s.analysis) continue;
+    it(`${s.id}: the reference matrix ranks the answer least inconsistent`, () => {
+      const a: Analysis = {
+        hypotheses: s.analysis!.hypotheses.map((h) => ({ id: h.id, label: h.label, custom: false })),
+        evidence: s.analysis!.reference.map((r, i) => ({ id: `e${i + 1}`, inject: r.inject, text: r.inject, weight: "medium" as const, tags: [] })),
+        cells: Object.fromEntries(s.analysis!.reference.map((r, i) => [`e${i + 1}`, r.ratings])),
+      };
+      const [first, second] = scoreHypotheses(a);
+      expect(first?.id).toBe(s.analysis!.answer);
+      expect(second && second.inconsistency > first!.inconsistency).toBe(true);
+    });
+  }
+});

@@ -105,8 +105,9 @@ export function isDiagnostic(a: Analysis, evidenceId: string): boolean | null {
  * would change the leading hypothesis? Those are the ones to double-check first.
  */
 export function sensitiveItems(a: Analysis): string[] {
-  const lead = scoreHypotheses(a)[0];
-  if (!lead || a.hypotheses.length < 2) return [];
+  const [lead, runnerUp] = scoreHypotheses(a);
+  // No clear leader yet (a tie), so nothing can "flip" it.
+  if (!lead || !runnerUp || runnerUp.inconsistency === lead.inconsistency) return [];
   return a.evidence
     .filter((e) => {
       const without = { ...a, evidence: a.evidence.filter((x) => x.id !== e.id) };

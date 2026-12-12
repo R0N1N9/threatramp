@@ -118,7 +118,7 @@ export const FellForRule = z.union([
 export const RedHerring = z.object({
   id: z.string().regex(/^rh\d+$/),
   inject_ref: z.string(),
-  type: z.enum(["stale_ioc", "shared_tooling", "false_flag", "vendor_hype"]),
+  type: z.enum(["stale_ioc", "shared_tooling", "false_flag", "vendor_hype", "coincidence"]),
   lesson: z.string(),
   fell_for_if: FellForRule.optional(),
 });

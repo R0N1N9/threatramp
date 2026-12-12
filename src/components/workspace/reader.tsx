@@ -52,7 +52,7 @@ export function InjectReader({ inject, onFlag, hints, onHint, pinned, onPin }: {
       <header className="space-y-2">
         <div className="flex items-start justify-between gap-3">
           <h2 id="inject-title" className="text-lg font-semibold leading-snug">{inject.title}</h2>
-          <Button size="sm" variant={pinned ? "ghost" : "outline"} onClick={onPin} disabled={pinned} data-tour="pin">
+          <Button size="sm" variant={pinned ? "ghost" : "outline"} onClick={onPin} disabled={pinned} data-tour="pin" className="shrink-0 whitespace-nowrap">
             {pinned ? "Pinned ✓" : "📌 Pin to board"}
           </Button>
         </div>

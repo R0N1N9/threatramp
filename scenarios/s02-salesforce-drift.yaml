@@ -1,0 +1,708 @@
+# Scenario 2, Phase 2 (Build): structured analysis and attribution.
+#
+# Retells the 2025 Salesforce data-theft wave from published reporting:
+# - Google Threat Intelligence Group (GTIG), 26 Aug 2025: UNC6395 used stolen Salesloft Drift OAuth
+#   tokens to bulk-export data from Salesforce instances (8-18 Aug 2025), then hunted the data for secrets.
+# - GTIG, 4 Jun 2025: UNC6040 vishing of Salesforce users into authorising a modified Data Loader app;
+#   extortion later by UNC6240, which claims to be "ShinyHunters".
+# - Salesloft / Mandiant, Sept 2025: Salesloft's GitHub account was accessed March-June 2025; tokens
+#   were then taken from Drift's AWS environment.
+# - FBI FLASH, 12 Sep 2025: treats UNC6040 and UNC6395 as two campaigns.
+# - Sept-Oct 2025: actors calling themselves ShinyHunters / "Scattered LAPSUS$ Hunters" claimed the
+#   Drift thefts to journalists and opened a leak site. Google and the FBI did not attribute UNC6395 to them.
+# Real: the campaigns, designations, dates, techniques and published IOCs (defanged).
+# Simulated: Northbeam Freight (a fictional victim), its people, logs, tickets, feed slice and the
+# extortion email sent to it. Every inject is labelled.
+
+id: s02-salesforce-drift
+title: "Whose hands on the data?"
+summary: >-
+  Google says stolen chatbot tokens were used to empty Salesforce instances. Your company runs that
+  chatbot. A month later someone calling themselves ShinyHunters wants bitcoin. Work out how the data
+  left, who you can honestly say took it, and what the CISO should tell the board.
+phase: 2
+skills: [structured_analysis, attribution, source_evaluation, estimative_language, briefing]
+est_sessions: 3
+incident_year: 2025
+
+setting:
+  org:
+    name: Northbeam Freight
+    sector: Logistics (freight forwarding and warehousing)
+    size: "2,400 staff, 18 warehouses, customers in 30 countries"
+    geography: US East Coast, with offices in the UK and Netherlands
+    crown_jewels:
+      - Customer contracts and pricing in Salesforce
+      - Customs and shipment data
+      - Warehouse management system
+    environment: >-
+      Salesforce Service Cloud holds customer accounts, opportunities and about 410,000 support cases.
+      The website chatbot is Salesloft Drift, connected to Salesforce since 2023 through a connected app
+      that runs as an integration user. Salesforce Event Monitoring (Shield) is licensed. AWS hosts the
+      customer portal. Okta for SSO. You are one of two CTI analysts.
+  stakeholders:
+    - id: ciso
+      name: Rafael Okonkwo-Hale
+      role: Chief Information Security Officer
+      personality: Calm, legal-minded, used to briefing a nervous board. Hates surprises more than bad news.
+      wants: >-
+        Something defensible to say to the board and, later, to customers: how it happened, whether
+        customer data left, and whether he can name ShinyHunters publicly without it blowing up later.
+      pressure_style: Asks "can I say that in front of the board and our lawyers?" about every sentence.
+    - id: ir_lead
+      name: Sunniva Hart
+      role: Incident Response Lead
+      personality: Fast, evidence-first, ex-Salesforce admin.
+      wants: >-
+        A clear initial-access finding so she can close the right doors: revoke tokens, rotate
+        secrets, or retrain staff. She wants to know which hypothesis the logs actually support.
+      pressure_style: Pushes back on anything that isn't in a log. "Show me the row."
+    - id: sf_admin
+      name: Devika Rao
+      role: Salesforce Platform Owner
+      personality: Careful, a little defensive about the Drift integration she set up.
+      wants: To know whether her configuration was the problem, and what to change.
+      pressure_style: Volunteers facts; needs to be asked the right question.
+  pirs:
+    - "PIR 1: Which actors are stealing data from SaaS platforms Northbeam relies on, and how?"
+    - "PIR 2: Which third-party integrations give outsiders a path into Northbeam's customer data?"
+    - "PIR 3: Which extortion threats against Northbeam are credible, and what can the actors actually publish?"
+
+ground_truth:
+  actor: >-
+    UNC6395, Google's designation for the Drift token-theft activity. Neither Google nor the FBI tied
+    UNC6395 to a named group. Actors calling themselves ShinyHunters (and later "Scattered LAPSUS$
+    Hunters") claimed the Drift thefts to journalists in September 2025 and extorted victims from a leak
+    site in October 2025. Those are the actors' own claims; analysts describe the brand as a loose,
+    overlapping collective. Northbeam's extortion email used an address GTIG tied to UNC6240.
+  motivation: >-
+    Financial. Per GTIG and Salesloft, the token thieves' primary aim was harvesting credentials (AWS keys,
+    passwords, Snowflake tokens) from exported records; extortion followed under the ShinyHunters brand.
+  intrusion_status: successful
+  scope: >-
+    Between 12 and 14 Aug 2025 the Drift integration user ran count queries, then bulk-exported Case and
+    Account records (about 410,000 cases and 18,000 accounts) from Tor exits and a DigitalOcean host, using
+    the user agents GTIG published, and deleted the query jobs. No new connected app was authorised and no
+    staff account was used. An AWS access key pasted into a 2024 support case was tried on 16 Aug: the
+    identity call succeeded, S3 listing was denied. The June vishing call to a sales-ops employee was a
+    real but separate attempt that failed.
+  summary: >-
+    Northbeam was one of hundreds of Drift customers whose Salesforce data was exported with stolen
+    OAuth tokens (third-party supply chain, not a Salesforce flaw and not a Northbeam misconfiguration).
+    Data did leave. The defensible attribution is "the UNC6395 Drift token-theft campaign"; the
+    ShinyHunters name rests on the extortionists' own claims and should be reported as a claim.
+  sources:
+    - title: "GTIG: Widespread data theft targets Salesforce instances via Salesloft Drift (26 Aug 2025, updated 28 Aug)"
+      url: https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift
+    - title: "GTIG: The cost of a call: from voice phishing to data extortion (4 Jun 2025, updated Aug 2025)"
+      url: https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion
+    - title: "FBI FLASH: Cyber criminal groups UNC6040 and UNC6395 compromising Salesforce instances (12 Sep 2025)"
+      url: https://www.ic3.gov/CSA/2025/250912.pdf
+    - title: "TechCrunch: Salesloft says Drift customer data thefts linked to March GitHub account hack (8 Sep 2025)"
+      url: https://techcrunch.com/2025/09/08/salesloft-says-drift-customer-data-thefts-linked-to-march-github-account-hack/
+    - title: "BleepingComputer: ShinyHunters claims 1.5 billion Salesforce records stolen in Drift hacks (17 Sep 2025)"
+      url: https://www.bleepingcomputer.com/news/security/shinyhunters-claims-15-billion-salesforce-records-stolen-in-drift-hacks/
+    - title: "CSO Online: Extortion gang opens data leak site to squeeze victims of its Salesforce attacks (3 Oct 2025)"
+      url: https://www.csoonline.com/article/4067846/extortion-gang-opens-data-leak-site-to-squeeze-victims-of-its-salesforce-attacks.html
+    - title: "MITRE ATT&CK: Salesforce Data Exfiltration campaign (C0059)"
+      url: https://attack.mitre.org/campaigns/C0059
+  key_judgments:
+    - id: kj1
+      statement: Northbeam's Salesforce data was taken using stolen Salesloft Drift OAuth tokens.
+      outcome: true
+      target_probability: 0.9
+      rationale: >-
+        The bulk queries ran as the Drift integration user, inside GTIG's 8-18 Aug window, from IPs and with
+        user agents GTIG published, and the query jobs were deleted as GTIG described. Not higher than 90%
+        until Salesforce support confirms the query text, because logs show the session, not how the token was obtained.
+    - id: kj2
+      statement: A Northbeam employee was talked into authorising a malicious connected app (vishing).
+      outcome: false
+      target_probability: 0.07
+      rationale: >-
+        The only vishing call on record was refused and reported, and the connected-app audit shows no new
+        app since 2023. Vishing is a real threat to Northbeam, just not how this data left.
+    - id: kj3
+      statement: Customer data really left Northbeam's Salesforce (the extortion is not a bluff).
+      outcome: true
+      target_probability: 0.95
+      rationale: >-
+        Bulk API exports in Event Monitoring, plus an attempt to use an AWS key that existed only inside a
+        support case. The extortion email itself proves nothing either way.
+    - id: kj4
+      statement: Google or the FBI has publicly attributed the Drift token theft to ShinyHunters.
+      outcome: false
+      target_probability: 0.15
+      rationale: >-
+        GTIG tracks the activity as UNC6395 and linked it to no named group; the FBI FLASH lists UNC6040 and
+        UNC6395 as separate. The ShinyHunters link comes from the actors themselves, via journalists and a
+        leak site. A feed tag that says "ShinyHunters" is not an attribution.
+    - id: kj5
+      statement: The actor tried to use credentials they found inside Northbeam's support cases.
+      outcome: true
+      target_probability: 0.85
+      rationale: >-
+        CloudTrail shows the AWS key from case 00412233 used on 16 Aug from an IP in GTIG's list. That matches
+        GTIG's and Salesloft's statements that harvesting credentials was the primary objective.
+    - id: kj6
+      statement: Northbeam was singled out as a target rather than caught in a mass campaign.
+      outcome: false
+      target_probability: 0.1
+      rationale: >-
+        The same tokens and tooling hit hundreds of Drift customers (the FBI cites over 700 organisations).
+        The extortion email is a template. Northbeam was in the blast radius because it ran Drift.
+    - id: kj7
+      statement: A Northbeam insider was involved in taking the data.
+      outcome: false
+      target_probability: 0.05
+      rationale: >-
+        No staff account touched the exports; the activity ran through the integration user from Tor and
+        cloud hosts. Nothing supports insider involvement, though it can't be ruled out completely.
+
+red_herrings:
+  - id: rh1
+    inject_ref: d2-helpdesk
+    type: coincidence
+    lesson: >-
+      A real vishing attempt in June feels like the answer: it matches UNC6040's playbook almost word for
+      word. But it failed, and nothing in the logs connects it to August. Two true things can be unrelated.
+      Ask what each hypothesis predicts you'd see in the logs, then look.
+    fell_for_if: { judgment: kj2, above: 0.5 }
+  - id: rh2
+    inject_ref: d2-feed
+    type: shared_tooling
+    lesson: >-
+      Tor exit nodes carry traffic for thousands of people. A feed that tags them "ShinyHunters
+      infrastructure" with high confidence has turned shared infrastructure into an attribution. Ask who
+      made the link and on what evidence before it reaches a board slide.
+    fell_for_if: { judgment: kj4, above: 0.5 }
+  - id: rh3
+    inject_ref: d4-bleeping
+    type: vendor_hype
+    lesson: >-
+      "1.5 billion records" and "ShinyHunters did it" come from the actors, who profit from looking big.
+      Report claims as claims, attribute them to the claimant, and keep them out of your own judgments.
+    fell_for_if:
+      draft_mentions: ["1.5 billion", "ShinyHunters stole", "ShinyHunters was behind", "ShinyHunters breached", "ShinyHunters hacked", "by ShinyHunters"]
+
+days:
+  - day: 1
+    date: "2025-08-27"
+    injects:
+      - id: d1-gtig-drift
+        type: vendor_report
+        title: "Google: widespread data theft from Salesforce instances via Salesloft Drift"
+        received: "2025-08-27 07:40"
+        provenance: real
+        source:
+          name: Google Threat Intelligence Group (blog)
+          reliability: B
+          credibility: 2
+          url: https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift
+        tags: [saas, oauth, supply-chain, salesforce]
+        content: |
+          Analyst summary of the published report (26 Aug 2025). Paraphrased; read the original for detail.
+
+          WHO: tracked as UNC6395. The report names no other group.
+
+          WHAT: From as early as 8 Aug through at least 18 Aug 2025, the actor used compromised OAuth tokens
+          for the Salesloft Drift third-party app to access corporate Salesforce instances and bulk-export
+          data: Cases, Accounts, Users and Opportunities. Google says this is not a vulnerability in the
+          core Salesforce platform.
+
+          HOW: Reconnaissance count queries first, e.g. SELECT COUNT() FROM Account; SELECT COUNT() FROM Case;
+          then bulk export. Afterwards the actor searched the stolen data for secrets: AWS access keys
+          (AKIA...), passwords and Snowflake tokens. The actor deleted query jobs; logs were not affected.
+
+          IOCs (defanged):
+          - User agents: Salesforce-Multi-Org-Fetcher/1.0 ; Salesforce-CLI/1.0 ; python-requests/2.32.4 ;
+            Python/3.11 aiohttp/3.12.15
+          - IPs: 208.68.36[.]90 (DigitalOcean) ; 44.215.108[.]109 (AWS) ; plus Tor exits including
+            185.220.101[.]33, 185.220.101[.]143, 192.42.116[.]20, 195.47.238[.]83
+
+          ACTIONS: on 20 Aug Salesloft and Salesforce revoked all Drift access and refresh tokens. Google
+          advises Drift customers to treat their data as compromised, review Event Monitoring for the Drift
+          connected app, search their Salesforce objects for secrets and rotate them.
+
+      - id: d1-gtig-vishing
+        type: vendor_report
+        title: "Background: Google on vishing-to-extortion against Salesforce users (June 2025)"
+        received: "2025-08-27 07:55"
+        provenance: real
+        source:
+          name: Google Threat Intelligence Group (blog)
+          reliability: B
+          credibility: 2
+          url: https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion
+        tags: [vishing, salesforce, extortion, background]
+        content: |
+          Analyst summary of the published report (4 Jun 2025, updated in August). Paraphrased.
+
+          A DIFFERENT activity cluster, UNC6040, phones employees pretending to be IT support and talks them
+          into authorising a connected app (often a modified Data Loader, sometimes named "My Ticket Portal")
+          in Salesforce's connected-app setup page. Then it exports data in bulk.
+
+          Extortion can follow months later, tracked separately as UNC6240, which "has consistently claimed
+          to be" ShinyHunters. GTIG suggests the claim is likely meant to raise pressure on victims. Extortion
+          emails came from shinycorp[@]tuta[.]com and shinygroup[@]tuta[.]com.
+
+          GTIG notes infrastructure overlaps with groups linked to "The Com", a loose collective, and says
+          the overlaps may reflect shared communities rather than one operation.
+
+      - id: d1-ciso-email
+        type: email
+        from: ciso
+        title: "We use Drift, right?"
+        received: "2025-08-27 08:20"
+        provenance: simulated
+        source: { name: Rafael Okonkwo-Hale (CISO), reliability: A, credibility: 6 }
+        content: |
+          Legal sent me the Google post. We run Drift on the website and I'm fairly sure it talks to
+          Salesforce. Are we in this? I don't need the answer today, but I need to know what you're
+          doing and when you'll know.
+
+          Rafael
+
+  - day: 2
+    date: "2025-08-29"
+    injects:
+      - id: d2-sf-logs
+        type: soc_alert
+        title: "Event Monitoring extract: Drift integration user, 10-20 Aug"
+        received: "2025-08-29 09:05"
+        provenance: simulated
+        source: { name: Northbeam Salesforce Event Monitoring (pulled by Devika Rao), reliability: A, credibility: 2 }
+        tags: [logs, salesforce]
+        content: |
+          User: drift.integration[@]northbeamfreight[.]example   Connected app: Drift (installed 2023-03-14)
+
+          2025-08-12 03:14Z  API  SELECT COUNT() FROM Account      src 185.220.101[.]33  ua python-requests/2.32.4
+          2025-08-12 03:14Z  API  SELECT COUNT() FROM Opportunity  src 185.220.101[.]33  ua python-requests/2.32.4
+          2025-08-12 03:15Z  API  SELECT COUNT() FROM User         src 185.220.101[.]33  ua python-requests/2.32.4
+          2025-08-12 03:15Z  API  SELECT COUNT() FROM Case         src 185.220.101[.]33  ua python-requests/2.32.4
+          2025-08-12 03:22Z  BulkApi  query Case  rows 410,112      src 192.42.116[.]20   ua Salesforce-Multi-Org-Fetcher/1.0
+          2025-08-12 03:51Z  BulkApi  query Account rows 18,044     src 192.42.116[.]20   ua Salesforce-Multi-Org-Fetcher/1.0
+          2025-08-14 22:07Z  BulkApi  query User  rows 2,391        src 208.68.36[.]90    ua Python/3.11 aiohttp/3.12.15
+          2025-08-14 22:30Z  BulkApi  job deleted (x3)             src 208.68.36[.]90
+
+          Normal baseline for this user: a few hundred lead upserts a day from Drift's published IP ranges.
+          No activity from this user after 2025-08-20 (tokens revoked by Salesloft).
+
+      - id: d2-sfadmin-email
+        type: email
+        from: sf_admin
+        title: "Connected apps and logins: what I checked"
+        received: "2025-08-29 10:12"
+        provenance: simulated
+        source: { name: Devika Rao (Salesforce Platform Owner), reliability: A, credibility: 2 }
+        content: |
+          I went through Setup > Connected Apps OAuth Usage and the login history for June to August.
+
+          - No new connected app has been authorised since 2023. The only third-party apps are Drift,
+            our e-signature tool and Outlook integration.
+          - No staff user approved an app called Data Loader or "My Ticket Portal".
+          - No interactive logins from Tor or the IPs in Google's list for any staff account.
+          - The Drift integration user has "API Enabled" and read access to Cases and Accounts. I set it up
+            that way so the bot could look up order status. In hindsight that's a lot of access.
+
+          Devika
+
+      - id: d2-helpdesk
+        type: soc_alert
+        title: "Service desk ticket INC-20931 (June): suspicious 'IT support' call"
+        received: "2025-08-29 11:30"
+        provenance: simulated
+        source: { name: Northbeam IT service desk, reliability: A, credibility: 2 }
+        tags: [vishing, ticket]
+        content: |
+          Opened 2025-06-18 14:02 by K. Brandt (Sales Operations, UK office)
+
+          "Got a call from someone saying they were from IT about my Salesforce access. They asked me to open
+          a Salesforce setup page and type in a connection code for a 'ticket portal' app. It felt wrong so I
+          hung up and called the service desk."
+
+          Service desk notes: number spoofed a UK mobile. User did not enter any code. Password reset as a
+          precaution. Closed 2025-06-18 15:40.
+
+      - id: d2-feed
+        type: ioc_feed
+        title: "Commercial feed: 'ShinyHunters / Scattered Spider' infrastructure update"
+        received: "2025-08-29 12:00"
+        provenance: mixed
+        source:
+          name: Commercial threat feed (automated actor tagging)
+          reliability: C
+          credibility: 4
+          url: https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift
+        tags: [feed, ioc, attribution]
+        content: |
+          type,value,first_seen,last_seen,actor_tag,confidence
+          ipv4,185.220.101[.]33,2019-06-02,2025-08-27,ShinyHunters,high
+          ipv4,185.220.101[.]143,2019-06-02,2025-08-27,ShinyHunters,high
+          ipv4,192.42.116[.]20,2020-11-09,2025-08-26,ShinyHunters,high
+          ipv4,195.47.238[.]83,2022-01-15,2025-08-26,ShinyHunters,high
+          ipv4,208.68.36[.]90,2025-08-08,2025-08-18,ShinyHunters,high
+          ipv4,44.215.108[.]109,2025-08-08,2025-08-18,ShinyHunters,high
+          useragent,Salesforce-Multi-Org-Fetcher/1.0,2025-08-08,2025-08-18,ShinyHunters,high
+
+          Feed note: actor tags are assigned automatically from co-occurrence in public reporting and social
+          media. The first four rows are Tor exit relays.
+
+  - day: 3
+    date: "2025-09-09"
+    injects:
+      - id: d3-salesloft
+        type: news
+        title: "Salesloft: Drift breach began with GitHub account access in March"
+        received: "2025-09-09 08:10"
+        provenance: real
+        source:
+          name: TechCrunch, reporting Salesloft's statement
+          reliability: B
+          credibility: 2
+          url: https://techcrunch.com/2025/09/08/salesloft-says-drift-customer-data-thefts-linked-to-march-github-account-hack/
+        tags: [supply-chain, root-cause]
+        content: |
+          Summary of reporting (8 Sep 2025). Paraphrased.
+
+          Citing Mandiant's investigation, Salesloft said an attacker accessed its GitHub account from March
+          to June 2025, downloaded content from several repositories, added a guest user and set up
+          workflows. The attacker then reached Drift's AWS environment and stole OAuth tokens belonging to
+          Drift customers, which were used to take data from their Salesforce instances. Salesloft said
+          the actor's primary objective was to steal credentials, that the incident is contained, and that
+          its Salesforce integration has been restored. No actor is named.
+
+      - id: d3-ir-email
+        type: email
+        from: ir_lead
+        title: "Secrets scan and CloudTrail: one hit"
+        received: "2025-09-09 13:45"
+        provenance: simulated
+        source: { name: Sunniva Hart (IR Lead), reliability: A, credibility: 2 }
+        content: |
+          We ran TruffleHog over a Case export like Google suggested. Findings:
+
+          - Case 00412233 (2024): a support agent pasted an AWS access key for the customer-portal upload
+            bucket (AKIA... redacted) while troubleshooting. Still active until we rotated it yesterday.
+          - Two cases with customer Wi-Fi passwords. No Snowflake tokens; we don't use Snowflake.
+
+          CloudTrail for that key: 2025-08-16 04:41Z sts:GetCallerIdentity SUCCESS from 44.215.108[.]109,
+          then s3:ListBuckets AccessDenied. Nothing since. The key could only write to one bucket.
+
+          That key only ever existed inside that case. Whoever used it read our cases. Which of your
+          hypotheses survives that?
+
+          Sunniva
+
+  - day: 4
+    date: "2025-09-17"
+    injects:
+      - id: d4-fbi-flash
+        type: advisory
+        title: "FBI FLASH: UNC6040 and UNC6395 compromising Salesforce instances"
+        received: "2025-09-17 08:00"
+        provenance: real
+        source:
+          name: FBI FLASH (TLP:CLEAR)
+          reliability: A
+          credibility: 2
+          url: https://www.ic3.gov/CSA/2025/250912.pdf
+        tags: [advisory, salesforce]
+        content: |
+          Summary of the advisory (12 Sep 2025). Paraphrased.
+
+          The FBI describes two campaigns. UNC6040: voice phishing to get employees to grant access or
+          share credentials, sometimes via a modified Data Loader, then bulk API exports and extortion.
+          UNC6395: compromised Salesloft Drift OAuth tokens used to access Salesforce instances, affecting
+          over 700 organisations. The advisory publishes indicators for both and advises organisations to
+          vet indicators before blocking. It treats the two as separate campaigns and does not attribute
+          UNC6395 to a named group.
+
+      - id: d4-bleeping
+        type: news
+        title: "ShinyHunters claims 1.5 billion Salesforce records stolen in Drift hacks"
+        received: "2025-09-17 18:20"
+        provenance: real
+        source:
+          name: BleepingComputer, reporting actors' statements
+          reliability: B
+          credibility: 4
+          url: https://www.bleepingcomputer.com/news/security/shinyhunters-claims-15-billion-salesforce-records-stolen-in-drift-hacks/
+        tags: [claims, attribution]
+        content: |
+          Summary of reporting (17 Sep 2025). Paraphrased.
+
+          Actors describing themselves as part of ShinyHunters, Scattered Spider and Lapsus$ told the outlet
+          they ran TruffleHog over Salesloft source code, found OAuth tokens for Drift and Drift Email, and
+          used them to steal about 1.5 billion records from 760 companies. The numbers come from the actors;
+          the outlet cites one unnamed source who says they are accurate. Google tracks the activity as
+          UNC6040 and UNC6395.
+
+      - id: d4-ciso-email
+        type: email
+        from: ciso
+        title: "Board on the 6th: can I say ShinyHunters?"
+        received: "2025-09-17 19:02"
+        provenance: simulated
+        source: { name: Rafael Okonkwo-Hale (CISO), reliability: A, credibility: 6 }
+        content: |
+          The board meets on 6 October. Two directors have already asked me "was it ShinyHunters?" because
+          it's all over the news. I'd like to give them a name. Can I? If not, what exactly can I say, and
+          how sure are we about the rest?
+
+          Rafael
+
+  - day: 5
+    date: "2025-10-03"
+    injects:
+      - id: d5-extortion
+        type: email
+        title: "[EXTERNAL] Your Salesforce data"
+        received: "2025-10-03 06:12"
+        provenance: mixed
+        source:
+          name: Inbound email to security@ (sender shinycorp[@]tuta[.]com)
+          reliability: F
+          credibility: 6
+          url: https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion
+        tags: [extortion, claims]
+        content: |
+          From: shinycorp[@]tuta[.]com
+          To: security[@]northbeamfreight[.]example
+
+          We are ShinyHunters. We hold 1.2 million records from Northbeam Freight's Salesforce. Pay 25 BTC by
+          10 October or everything is published on our site and sent to your customers and regulators.
+
+          Proof: (attached sample) 40 rows: company names and the sales contact names, titles and emails from
+          your public "Contact our team" pages.
+
+          [Analyst note: the sample contains nothing that isn't on Northbeam's public website. The
+          sender address matches one GTIG attributed to UNC6240 extortion in June.]
+
+      - id: d5-leaksite
+        type: news
+        title: "Extortion gang opens leak site to squeeze Salesforce victims"
+        received: "2025-10-03 15:30"
+        provenance: real
+        source:
+          name: CSO Online
+          reliability: B
+          credibility: 2
+          url: https://www.csoonline.com/article/4067846/extortion-gang-opens-data-leak-site-to-squeeze-victims-of-its-salesforce-attacks.html
+        tags: [extortion, leak-site]
+        content: |
+          Summary of reporting (3 Oct 2025). Paraphrased.
+
+          A group calling itself Scattered LAPSUS$ Hunters opened a leak site naming dozens of large
+          companies and Salesforce itself, with a 10 October deadline. Salesforce said the attempts relate to
+          "past or unsubstantiated incidents" and that there is no indication its platform was compromised.
+          Analysts quoted describe the group as a loose affiliation or collective of ShinyHunters, Scattered
+          Spider, Lapsus$ and The Com members that sometimes works under one name. Northbeam is not on the list.
+
+      - id: d5-ir-email
+        type: email
+        from: ir_lead
+        title: "Board pack due Monday"
+        received: "2025-10-03 16:05"
+        provenance: simulated
+        source: { name: Sunniva Hart (IR Lead), reliability: A, credibility: 6 }
+        content: |
+          I need your assessment for the incident record today: how they got in, who, how sure, what else
+          you considered and what would change your mind. Eight sentences max.
+
+          Rafael wants four lines for the board. Help him with the ShinyHunters question; he will be quoted.
+
+          Sunniva
+
+analysis:
+  question: "How did Northbeam's Salesforce data leave, and is the extortion real?"
+  hypotheses:
+    - id: h1
+      label: Stolen Salesloft Drift OAuth tokens (third-party supply chain)
+      description: The token-theft campaign Google tracks as UNC6395 used Drift's access to export our data.
+    - id: h2
+      label: Vishing of a Northbeam employee (malicious connected app)
+      description: Someone here was talked into authorising an attacker's app, the UNC6040 playbook.
+    - id: h3
+      label: Bluff or recycled claim; no Northbeam data actually taken
+      description: The extortionists are bluffing or reusing public data.
+    - id: h4
+      label: Insider export
+      description: Someone with legitimate access took the data.
+  answer: h1
+  reference:
+    - inject: d2-sf-logs
+      ratings: { h1: CC, h2: I, h3: II, h4: I }
+      note: >-
+        The most diagnostic item you had. Bulk exports ran as the Drift integration user, in GTIG's window,
+        with GTIG's user agents and IPs. A vished app would appear as a new app; a bluff leaves no exports.
+    - inject: d2-sfadmin-email
+      ratings: { h1: C, h2: II, h3: N, h4: I }
+      note: >-
+        No new connected app and no staff logins from the bad IPs. This is the item that kills the vishing
+        hypothesis; absence of expected evidence is evidence.
+    - inject: d2-helpdesk
+      ratings: { h1: N, h2: C, h3: N, h4: N }
+      note: >-
+        It shows vishing was tried, so it is consistent with h2, but the user refused. On its own it can't
+        separate the hypotheses. Weight it low.
+    - inject: d3-ir-email
+      ratings: { h1: C, h2: C, h3: II, h4: N }
+      note: >-
+        A key that existed only inside a case was used from a GTIG-listed IP. Data left; that rules out a bluff.
+    - inject: d5-extortion
+      ratings: { h1: C, h2: C, h3: C, h4: N }
+      note: >-
+        The scariest item and nearly the least diagnostic: an extortion email fits theft by any route and
+        fits a bluff too. Its "proof" is public data.
+    - inject: d2-feed
+      ratings: { h1: C, h2: C, h3: N, h4: I }
+      note: >-
+        Tor and cloud IPs fit any outside actor. The feed's actor tag adds nothing to the how, and should
+        add nothing to the who.
+
+deliverable:
+  type: assessment
+  due_day: 5
+  prompt: >-
+    Write two products. Lead with the answer. Keep the HOW (what your logs show) separate from the WHO
+    (what reporting supports, and what is only claimed). Use estimative language, state confidence
+    separately with its basis, and cite the injects you rely on.
+  parts:
+    - id: attribution_assessment
+      label: Assessment for the incident record
+      audience: ir_lead
+      max_sentences: 8
+      prompt: >-
+        Eight sentences maximum: how the data left, who is responsible as far as reporting supports, your
+        confidence and its basis, the alternatives you considered and why they lost, and what would
+        change your mind.
+    - id: board_answer
+      label: Lines for the board
+      audience: ciso
+      max_lines: 4
+      prompt: >-
+        Four lines maximum Rafael can say aloud and be quoted on: what happened, whether customer data
+        left, what he can and can't say about ShinyHunters, and the decision he needs from the board.
+  rubric_overrides: {}
+
+debrief_notes: |
+  What a senior analyst would have done, step by step:
+
+  1. Day 1: separate the two Google reports. UNC6395 (Drift tokens, August) and UNC6040 (vishing, since
+     late 2024) are different activity with different fixes. Write both down as hypotheses before you
+     look at a single log. Add the ones nobody mentions: a bluff, an insider.
+  2. Day 1: answer Rafael in two lines: "Yes, we run Drift with Salesforce. I'm pulling the integration
+     user's logs today and will have a first read on Friday."
+  3. Day 2: ask what each hypothesis PREDICTS. Drift tokens predict exports by the integration user with
+     GTIG's user agents; vishing predicts a new connected app approved by a staff member; a bluff predicts
+     no exports; an insider predicts a staff account. Then check. The logs and Devika's audit settle it.
+  4. Day 2: pin the June vishing ticket, but weight it low. It's real, it matches UNC6040, and it failed.
+     Coincidences are the commonest way analysts fool themselves.
+  5. Day 2: strip the actor tags off the feed. Tor exits are shared by thousands; the feed made its
+     "ShinyHunters" link from co-occurrence in media. Use the IPs for hunting, never for attribution.
+  6. Day 3: Sunniva's CloudTrail hit closes the bluff hypothesis and confirms the credential-harvesting aim
+     Google and Salesloft described. Rotate everything that was ever pasted into a case.
+  7. Day 4: keep three levels apart: the campaign (high confidence: UNC6395 Drift token theft), the
+     designation (Google's, not a group name), and the brand (ShinyHunters, claimed by the extortionists,
+     not attributed by Google or the FBI). The 1.5 billion figure is the actors' number.
+  8. Day 5: the extortion email is non-diagnostic for HOW, and its sample is public data. Treat its
+     threat as unverified, prepare notification on the basis of your own logs, not their claims.
+  9. Rafael's lines: "We were one of hundreds of companies whose Salesforce data was taken through a
+     breach at our chatbot vendor, Salesloft Drift, in August. Customer support records did leave (high
+     confidence); we have rotated the exposed secrets and cut the integration. Google and the FBI have not
+     named a group; the extortionists call themselves ShinyHunters, and we describe that as their claim.
+     Decision: approve a review of every third-party app with access to customer data this quarter."
+  10. What would change your mind: Salesforce support returning queries that don't match GTIG's, any
+      staff account in the export logs, or Google or the FBI publicly linking UNC6395 to a named group.
+
+coach:
+  walkthrough:
+    - id: welcome
+      day: 1
+      title: "A harder question"
+      body: >-
+        Scenario 1 asked "is this the campaign?". This one asks HOW the data left and WHO you can honestly name.
+        The tool for that is Analysis of Competing Hypotheses (ACH). Start with the two Google reports.
+      target: inbox
+      advance_on: { event: next }
+    - id: read-drift
+      day: 1
+      title: Read the primary report
+      body: Open Google's Drift report. Note the actor designation, the window, the user agents and what Google did NOT say.
+      target: inbox
+      advance_on: { event: inject_opened, inject: d1-gtig-drift }
+    - id: pin-it
+      day: 1
+      title: Pin it to your board
+      body: >-
+        Pin this report to the evidence board. Everything you pin becomes a row in your ACH matrix, so you can
+        rate it against each hypothesis.
+      target: pin
+      advance_on: { event: inject_pinned }
+    - id: open-ach
+      day: 1
+      title: Open the board
+      body: >-
+        Open the Evidence & ACH tab. Four starting hypotheses are already there. Is anything missing? Add it.
+        Then rate the report against each one.
+      target: work-tabs
+      advance_on: { event: tab_opened, tab: analysis }
+    - id: rate
+      day: 1
+      title: Rate against every hypothesis
+      body: >-
+        For each row ask: if this hypothesis were true, how likely is it I'd see this? Only inconsistency
+        counts toward the score, so look for evidence that rules things OUT.
+      target: analysis
+      advance_on: { event: analysis_changed }
+    - id: day2
+      day: 2
+      title: Predictions, then logs
+      body: >-
+        Before you open today's logs, ask what each hypothesis predicts you'd see. Then pin the logs, the admin's
+        audit and the old ticket, and rate them. Watch which rows turn diagnostic.
+      target: inbox
+      advance_on: { event: next }
+  inject_hints:
+    d1-gtig-drift:
+      - Which group does Google say is behind this? Which group does it NOT mention?
+      - What would you expect to find in your own logs if this happened to you?
+    d1-gtig-vishing:
+      - Is UNC6040 the same activity as UNC6395? What would each leave behind in Salesforce?
+      - Who claims to be ShinyHunters in this report, and how does Google treat that claim?
+    d2-sf-logs:
+      - Which user ran these queries, and which hypothesis does that user point to?
+      - Compare the user agents and IPs with Google's list. What does an exact match tell you about HOW, and what does it not tell you about WHO?
+    d2-sfadmin-email:
+      - What would the vishing hypothesis predict Devika should have found? Did she find it?
+    d2-helpdesk:
+      - Did this call succeed? Is there anything linking it to August?
+    d2-feed:
+      - Who decided these IPs belong to ShinyHunters, and how?
+      - How many people use a Tor exit relay?
+    d3-ir-email:
+      - Where did that AWS key exist? Which hypotheses can survive someone using it?
+    d4-bleeping:
+      - Whose numbers are these? What does the actor gain by making them big?
+    d4-ciso-email:
+      - What is the difference between a campaign, a designation and a brand name? Which can Rafael say?
+    d5-extortion:
+      - What is in the "proof" sample? Could someone get it without breaching you?
+      - Which hypotheses is this email consistent with? All of them?
+  part_hints:
+    attribution_assessment:
+      - Does your first sentence say HOW the data left, with a probability and a confidence?
+      - Have you kept what Google and the FBI concluded apart from what the extortionists claimed?
+      - Which hypothesis did you reject, and which single piece of evidence rejected it?
+    board_answer:
+      - Could Rafael be quoted on every line without a lawyer flinching?
+      - How do you name ShinyHunters without asserting it?
+  worked_examples:
+    attribution_assessment: >-
+      We assess it is very likely (90%) that Northbeam's Salesforce data was exported with stolen Salesloft
+      Drift tokens, the campaign Google tracks as UNC6395 (high confidence: the integration user's bulk
+      exports match Google's user agents, IPs and window [d2-sf-logs] [d1-gtig-drift]).
+    board_answer: >-
+      Customer support records left our Salesforce in August through a breach at our chatbot vendor, one of
+      hundreds of companies affected (high confidence).
