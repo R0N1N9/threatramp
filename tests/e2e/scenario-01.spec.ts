@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit, debrief", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start scenario" }).click();
+  await expect(page.getByRole("heading", { name: "Something in the queue" }).first()).toBeVisible();
+  await expect(page.getByText("Sim day", { exact: false })).toContainText("1");
+
+  // Day 1: triage the feed and flag the stale rows.
+  await page.getByRole("navigation", { name: "Inbox" }).getByRole("button", { name: /Sector sharing feed/ }).click();
+  await expect(page.getByRole("cell", { name: "192.0.2.77" })).toBeVisible();
+  await page.getByRole("button", { name: /Flag as suspect/ }).click();
+  await page.getByLabel("Why is this suspect?").fill("Two IPs last seen 2024, generic tag");
+  await page.getByRole("button", { name: "Save flag" }).click();
+  await expect(page.getByText(/Flagged as suspect: Two IPs/)).toBeVisible();
+
+  // Notebook autosaves, and survives a reload (closing the tab never loses work).
+  await page.getByRole("textbox", { name: "Notebook" }).fill("Sender domains are the key pivot.");
+  await expect(page.getByRole("status").filter({ hasText: "Saved" }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Notebook" })).toHaveValue("Sender domains are the key pivot.");
+
+  // Advance to day 4.
+  for (const d of [1, 2, 3]) {
+    await page.getByRole("button", { name: `End day ${d}` }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("button", { name: `End day ${d + 1}` }).or(page.getByText("Deliverable due today"))).toBeVisible();
+  }
+
+  // Day 2 email from the SOC lead is in the stakeholder pane.
+  await page.getByRole("tab", { name: /Marcus/ }).click();
+  await expect(page.getByText("Is this the campaign? Need a yes or no by 10").first()).toBeVisible();
+
+  // Write both deliverable parts.
+  await page.getByRole("tab", { name: "Draft product" }).click();
+  await page.getByLabel(/Finding for the SOC lead/).fill(
+    "We almost certainly received the Microsoft code-of-conduct campaign. One user's credential was phished; every replay was blocked. We found no access to data (high confidence). Reset and revoke are done. Close as a contained credential phish.",
+  );
+  await page.getByLabel(/Answer for the CISO/).fill(
+    "Targeted, not breached: one password phished, every use of it blocked.\nNo evidence of patient data exposure (high confidence).\nNo credible attribution; fund phishing-resistant MFA.",
+  );
+  await expect(page.getByText("5 of 5 sentences")).toBeVisible();
+
+  // Rate every key judgment.
+  await page.getByRole("tab", { name: "Judgments and submit" }).click();
+  const ratings = [95, 90, 10, 5, 5, 15, 5];
+  const sliders = page.getByRole("slider");
+  await expect(sliders).toHaveCount(ratings.length);
+  for (let i = 0; i < ratings.length; i++) await sliders.nth(i).fill(String(ratings[i]));
+  await expect(page.getByText("7 of 7 rated")).toBeVisible();
+
+  await page.getByRole("button", { name: "Submit and see the debrief" }).click();
+  await expect(page).toHaveURL(/\/debrief$/);
+
+  // Debrief: ground truth, scores, red herrings, provenance.
+  await expect(page.getByRole("heading", { name: "Ground truth", exact: true })).toBeVisible();
+  await expect(page.getByText(/Unattributed/).first()).toBeVisible();
+  await expect(page.getByText("Your mean Brier score")).toBeVisible();
+  const feedHerring = page.getByRole("listitem").filter({ hasText: "Sector sharing feed" }).filter({ hasText: "stale ioc" });
+  await expect(feedHerring.getByText("Caught")).toBeVisible();
+  await expect(page.getByText("Flagged \"Sector sharing feed")).toBeVisible();
+
+  // Home now lists the debrief.
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Open debrief" }).or(page.getByRole("link", { name: "Open debrief" }))).toBeVisible();
+});
