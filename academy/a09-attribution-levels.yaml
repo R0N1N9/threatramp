@@ -1,0 +1,66 @@
+id: a09-attribution-levels
+tier: 3
+order: 2
+title: Levels of attribution
+minutes: 9
+summary: Campaign, cluster, designation, brand, sponsor. Saying exactly which one you mean is most of good attribution.
+objectives:
+  - Separate activity, cluster, named group and sponsor
+  - Tell a vendor's assessment from an actor's claim
+  - Write attribution that survives a lawyer and a later correction
+practice_scenario: s02-salesforce-drift
+sections:
+  - kind: read
+    title: '"Who did it?" has several answers'
+    body: |
+      Attribution is a ladder, and each rung needs more evidence than the one below:
+
+      - **Activity / campaign:** "this is the Drift token-theft activity Google reported". Usually provable from your own logs matching published indicators and behaviour.
+      - **Cluster / designation:** a vendor's label for activity it groups together, like Google's `UNC6395` or Microsoft's `Storm-` names. "UNC" literally means *uncategorised*: Google hasn't merged it into a named group.
+      - **Named group:** a known, long-tracked actor. Vendors merge a cluster into a group only after substantial overlap.
+      - **Brand / claim:** the name the attackers use themselves, like "ShinyHunters". Criminals rent, borrow and fake brands, because a famous name scares victims into paying.
+      - **Sponsor / individual:** a state or a person. The highest bar; usually law enforcement or government territory.
+
+      Most of the time your job is to nail the first rung, cite the second, and report the fourth **as a claim**.
+  - kind: example
+    title: Three sentences, three rungs
+    body: |
+      - "Our Salesforce data was taken by the Drift token-theft campaign (high confidence)." Activity: your logs prove it.
+      - "Google tracks this activity as UNC6395 and has not linked it to a named group." Designation, sourced.
+      - "The extortionists call themselves ShinyHunters; Google and the FBI have not confirmed that." Brand, reported as a claim.
+
+      A board slide saying "ShinyHunters hacked us" collapses all three into the weakest rung and states it as fact. If a vendor later attributes the activity elsewhere, the CISO has said something false in public.
+    source:
+      title: "FBI FLASH on UNC6040 and UNC6395, 12 Sep 2025"
+      url: https://www.ic3.gov/CSA/2025/250912.pdf
+  - kind: calibrate
+    id: cal-attribution
+    title: How strong is this attribution?
+    intro: Rate how likely each statement is to be TRUE, as of the reporting in Scenario 2 (to October 2025).
+    items:
+      - statement: Google's UNC6395 designation means Google has identified the group behind the Drift thefts.
+        outcome: false
+        note: UNC means uncategorised. It's a cluster label, deliberately not a group identity.
+      - statement: The FBI FLASH of September 2025 treated UNC6040 and UNC6395 as separate campaigns.
+        outcome: true
+        note: Two campaigns, two sets of indicators, no stated link.
+      - statement: A threat feed tagging Tor exit nodes as "ShinyHunters" is good evidence the group used them.
+        outcome: false
+        note: Tor exits carry traffic for thousands of users. The tag came from co-occurrence in media, not analysis.
+      - statement: GTIG reported that UNC6240, the extortion cluster, claims to be ShinyHunters.
+        outcome: true
+        note: Google described it as a consistent claim, likely to increase pressure on victims.
+      - statement: An actor's claim to a journalist that they stole 1.5 billion records is independently verified.
+        outcome: false
+        note: The number came from the actors. One unnamed source backed it; that is not verification.
+  - kind: rewrite
+    id: rw-claim
+    title: Report the claim as a claim
+    prompt: Rewrite for a board pack. Keep what your logs show, cite what Google says, and attribute the ShinyHunters name to whoever made it.
+    original: "It is believed that ShinyHunters definitely hacked Northbeam through Drift."
+    must_clear: [passive_attribution, absolute_language]
+    model_answer: "Our logs show customer records were exported through the compromised Drift integration (high confidence). Google tracks this activity as UNC6395 and has named no group; the extortionists call themselves ShinyHunters, which we report as their claim."
+takeaways:
+  - Say which rung you're on - activity, designation, group, brand or sponsor - and cite who put it there.
+  - A brand the attackers chose is a claim, not an attribution.
+  - Nail the activity from your own logs; that's what drives the response.

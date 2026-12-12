@@ -1,0 +1,74 @@
+id: a08-ach
+tier: 3
+order: 1
+title: Analysis of competing hypotheses
+minutes: 10
+summary: Stop proving your favourite explanation. ACH ranks hypotheses by the evidence that rules them out.
+objectives:
+  - Build an ACH matrix with every reasonable hypothesis
+  - Spot non-diagnostic evidence
+  - Rank hypotheses by inconsistency, not by how much evidence "fits"
+practice_scenario: s02-salesforce-drift
+sections:
+  - kind: read
+    title: Why your brain needs a matrix
+    body: |
+      Left alone, analysts pick the first plausible story and collect evidence that fits it. The trouble is that most evidence fits *several* stories. Richards Heuer's **Analysis of Competing Hypotheses** (ACH) forces the comparison:
+
+      - **List every reasonable hypothesis** first, including the boring ones (a bluff, an insider, a coincidence).
+      - **List the evidence and assumptions**, including absences: things you'd expect to see but don't.
+      - **Rate each item against each hypothesis**: consistent, neutral or inconsistent.
+      - **Count inconsistency, not consistency.** The hypothesis with the least evidence against it survives.
+      - **Check sensitivity.** Which single item, if wrong or planted, would change the answer? Re-check that one first.
+
+      ACH doesn't give you the truth. It shows you where your reasoning rests, so you and your reviewer can argue about the right thing.
+  - kind: read
+    title: Diagnosticity
+    body: |
+      An item is **diagnostic** if it reads differently across hypotheses. An extortion email saying "we have your data" fits theft by vishing, theft by stolen tokens and a bluff alike. It's alarming, but **non-diagnostic**: it can't help you choose.
+
+      Compare a log showing bulk exports *by the chatbot's integration user*. Stolen chatbot tokens predict exactly that; a vished employee predicts a new connected app instead; a bluff predicts no exports at all. One row, three different readings. That's the evidence that decides the question.
+
+      Good habit: before you open the logs, write down what each hypothesis **predicts** you'll see. Then look.
+  - kind: example
+    title: The Drift case in one matrix
+    body: |
+      Northbeam's question in Scenario 2: how did our Salesforce data leave?
+
+      - **Integration-user exports with Google's user agents:** H1 tokens very consistent · H2 vishing inconsistent · H3 bluff very inconsistent
+      - **No new connected app since 2023:** H2 very inconsistent (vishing *requires* one)
+      - **A June vishing call that the employee refused:** consistent with H2 at most, weak, and linked to nothing in August
+      - **The extortion email:** consistent with everything, so non-diagnostic
+
+      H1 ends with no inconsistent evidence; H2 is ruled out by an *absence*. The scary email moved nothing.
+    source:
+      title: "Google Threat Intelligence Group, 26 Aug 2025"
+      url: https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift
+  - kind: quiz
+    id: q-diagnostic
+    question: Which item is most diagnostic between "stolen integration tokens" and "an employee was vished into approving an app"?
+    choices:
+      - text: The attacker used Tor exit nodes.
+        why: Both kinds of attacker can use Tor. It fits both equally.
+      - text: The connected-app audit shows no new app was ever authorised.
+        correct: true
+        why: Vishing in this playbook needs a newly authorised app; stolen tokens don't. Its absence reads very differently across the two.
+      - text: The extortion email arrived from a Tuta address.
+        why: Extortion follows theft by any route. Non-diagnostic.
+      - text: Google published a report about the campaign.
+        why: It tells you the mechanism exists, not which one hit you.
+  - kind: quiz
+    id: q-scoring
+    question: Your matrix shows H1 with 9 consistent items and 1 very inconsistent; H2 with 4 consistent and 0 inconsistent. Which does ACH favour?
+    choices:
+      - text: H1, because far more evidence fits it.
+        why: That's the trap ACH exists to stop. Consistent evidence is cheap; much of it fits both.
+      - text: H2, because nothing contradicts it.
+        correct: true
+        why: ACH favours the hypothesis with least evidence against it. Then ask whether that one very inconsistent item against H1 is reliable; if it's wrong, the ranking flips.
+      - text: Neither; ACH needs equal evidence counts.
+        why: Counts don't need to match. Only inconsistency is scored.
+takeaways:
+  - Write the hypotheses down before you read the logs, including a bluff, an insider and coincidence.
+  - Evidence that fits everything proves nothing, however alarming it is.
+  - The least-inconsistent hypothesis wins, provisionally. Re-check the items it hinges on.

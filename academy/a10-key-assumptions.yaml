@@ -1,0 +1,53 @@
+id: a10-key-assumptions
+tier: 3
+order: 3
+title: Key assumptions check
+minutes: 8
+summary: Every assessment stands on things you never wrote down. Find them before your reviewer does.
+objectives:
+  - List the assumptions under a judgment
+  - Grade each as solid, caveated or unsupported
+  - Turn weak assumptions into collection tasks
+practice_scenario: s02-salesforce-drift
+sections:
+  - kind: read
+    title: The beliefs under the beliefs
+    body: |
+      A **Key Assumptions Check** is the cheapest structured technique there is. Take your main judgment and ask: *what must be true for this to hold?*
+
+      - Write each assumption as a plain sentence.
+      - Ask of each one: **why do I believe it, and what would make it untrue?**
+      - Grade it: **solid** (well supported), **caveated** (true unless...) or **unsupported** (you're hoping).
+      - Every unsupported assumption is either a caveat in your product or a question for collection.
+
+      Assumptions that feel too obvious to write down are exactly the ones that sink assessments, because nobody checks them.
+  - kind: example
+    title: Under "the data left via Drift tokens"
+    body: |
+      - **Event Monitoring logs are complete for August.** Caveated: Google says the actor deleted query jobs but not logs. Confirm with Salesforce support.
+      - **The Drift integration user is only used by Drift.** Solid if Devika confirms no one else has its credentials; otherwise, an insider hypothesis stays alive.
+      - **Google's IOC list is accurate for this activity.** Caveated: Tor exits are shared, so they support, but can't carry, the match alone; the user agents carry more weight.
+      - **The extortionists are the same people who exported the data.** Unsupported. Nothing you hold links them. Keep it out of your judgments.
+
+      The last one matters most for the board: it's the assumption that would make "ShinyHunters did it" sound reasonable.
+  - kind: quiz
+    id: q-kac
+    question: "Which assumption most needs checking before you tell the board who took the data?"
+    choices:
+      - text: Salesforce stores support cases.
+        why: True, and not in doubt. Don't spend your check on it.
+      - text: The people sending the extortion email are the people who exported the data.
+        correct: true
+        why: Nothing you hold links them, and the brand rests on it. Extortion can be outsourced, resold or faked.
+      - text: Google publishes threat reports.
+        why: Not an assumption under your judgment.
+  - kind: rewrite
+    id: rw-assumption
+    title: Surface the assumption
+    prompt: Rewrite so the judgment states its confidence and makes its key assumption visible.
+    original: "The attackers who emailed us are the ones who took our data, so we know who did it."
+    must_clear: [missing_confidence, bluf_missing]
+    model_answer: "We assess it is likely (60%) that the extortionists hold data from the Drift exports, but we have not linked them to the people who took it (low confidence: we have no evidence connecting them). That link is an assumption, and our board statement should not rely on it."
+takeaways:
+  - Write down what must be true for your judgment to hold, then grade each one.
+  - Unsupported assumptions become caveats or collection tasks, never silent premises.

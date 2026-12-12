@@ -1,0 +1,53 @@
+id: a11-claims-and-false-flags
+tier: 3
+order: 4
+title: Claims, shared tooling and false flags
+minutes: 8
+summary: Attackers talk, borrow each other's kits and sometimes lie on purpose. Weigh what they say about themselves accordingly.
+objectives:
+  - Weigh self-claims as interested sources
+  - Treat shared tooling and infrastructure as weak evidence of identity
+  - Recognise when evidence is cheap to plant
+sections:
+  - kind: read
+    title: Cheap evidence and expensive evidence
+    body: |
+      Ask of every attribution clue: **how much would it cost an adversary to fake?**
+
+      - **Self-claims** (leak sites, Telegram posts, quotes to journalists) cost nothing and serve the claimant: fame, pressure, recruitment. They are evidence of what the claimant wants you to think.
+      - **Shared tooling** (phishing kits, AiTM proxies, commodity malware) is rented and copied. Same kit, different operators.
+      - **Shared infrastructure** (Tor exits, VPN providers, big cloud ranges) is used by thousands.
+      - **Planted artefacts** (language strings, timestamps, borrowed code) are a classic **false flag**: cheap to add, designed to mislead.
+      - **Expensive evidence** is hard to fake at scale: consistent operational behaviour over months, unique infrastructure reused across intrusions, victim selection that only makes sense for one actor.
+
+      Attribution should rest on the expensive kind.
+  - kind: example
+    title: Two cheap clues from this year's scenarios
+    body: |
+      In Scenario 1 an anonymous forum post called the AiTM kit "state-grade" while offering it for rent. Shared tooling and a self-interested source: zero weight on attribution.
+
+      In Scenario 2 a commercial feed tagged Tor exit nodes "ShinyHunters, high confidence", because the name and the IPs appeared together in news coverage. Shared infrastructure plus media co-occurrence: useful for hunting, worthless for naming.
+  - kind: quiz
+    id: q-cheap
+    question: Which clue would most strengthen an attribution to a specific group?
+    choices:
+      - text: A Telegram channel using the group's name claims the attack.
+        why: Free to make, and brands get borrowed. Report it as a claim.
+      - text: The same phishing kit the group used last year.
+        why: Kits are sold and shared. Weak on identity.
+      - text: A distinctive, rarely seen combination of infrastructure and behaviour reused across several of the group's confirmed intrusions over months.
+        correct: true
+        why: Costly to fake and specific to an operator. This is what vendors look for before merging clusters into a group.
+      - text: Traffic from Tor exit nodes.
+        why: Thousands of people share them.
+  - kind: rewrite
+    id: rw-false-flag
+    title: Weigh the clue honestly
+    prompt: Rewrite so the claim is attributed to its source and the conclusion is calibrated.
+    original: "The post proves the kit is state-grade, so a nation-state is clearly behind this."
+    must_clear: [absolute_language]
+    model_answer: "An anonymous seller describes the kit as state-grade while offering it for rent; we give that no weight, and it is very unlikely (10%) that a state actor is behind this campaign."
+takeaways:
+  - Ask what each clue would cost an adversary to fake.
+  - Self-claims, shared kits and shared infrastructure are cheap. Weigh them lightly.
+  - Rest attribution on expensive evidence, and say so when you don't have any.
