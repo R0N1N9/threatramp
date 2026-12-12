@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { SourceBadge } from "./source-badge";
 import type { Workspace } from "@/server/runs";
@@ -11,8 +12,9 @@ const TYPE_LABEL: Record<string, string> = {
   darkweb: "Dark web", email: "Email", news: "News",
 };
 
-export function Inbox({ injects, dates, selected, onSelect }: {
+export function Inbox({ injects, dates, selected, onSelect, currentDay }: {
   injects: Inject[];
+  currentDay: number;
   dates: { day: number; date: string }[];
   selected: string | null;
   onSelect: (id: string | null) => void;
@@ -24,7 +26,7 @@ export function Inbox({ injects, dates, selected, onSelect }: {
   const unread = injects.filter((i) => !i.read).length;
 
   return (
-    <nav aria-label="Inbox" className="flex h-full flex-col">
+    <nav aria-label="Inbox" data-tour="inbox" className="flex h-full flex-col">
       <div className="border-b border-border px-3 py-2">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Inbox</h2>
@@ -54,8 +56,14 @@ export function Inbox({ injects, dates, selected, onSelect }: {
               Day {d} · {dates.find((x) => x.day === d)?.date}
             </h3>
             <ul>
-              {shown.filter((i) => i.day === d).map((i) => (
-                <li key={i.id}>
+              {shown.filter((i) => i.day === d).map((i, idx) => (
+                <motion.li
+                  key={i.id}
+                  // Today's injects slide in one after another, like mail arriving.
+                  initial={d === currentDay ? { opacity: 0, x: -16 } : false}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: d === currentDay ? 0.5 + idx * 0.12 : 0, type: "spring", stiffness: 260, damping: 24 }}
+                >
                   <button
                     onClick={() => onSelect(i.id)}
                     aria-current={selected === i.id ? "true" : undefined}
@@ -77,7 +85,7 @@ export function Inbox({ injects, dates, selected, onSelect }: {
                       </span>
                     </span>
                   </button>
-                </li>
+                </motion.li>
               ))}
             </ul>
           </section>

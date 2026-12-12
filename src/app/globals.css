@@ -69,3 +69,51 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Coach walkthrough spotlight */
+[data-tour-active="true"] {
+  position: relative;
+  z-index: 20;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 8px;
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  50% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 14px color-mix(in srgb, var(--accent) 8%, transparent); }
+}
+
+/*
+ * Fun mode: an "ops room" look. Darker, higher contrast, a cyan/green accent,
+ * monospace headings and a faint grid. Toggle in Settings; off by default.
+ */
+html.fun {
+  --bg: #05080a;
+  --panel: #0a1014;
+  --panel-2: #0f181d;
+  --border: #1b2a31;
+  --text: #d8f3ec;
+  --muted: #8bb0a8;
+  --accent: #2ee6b0;
+  --accent-fg: #02140e;
+  --warn: #ffc857;
+  --warn-bg: #241c08;
+  --bad: #ff6b6b;
+  --bad-bg: #2a1010;
+  --good: #7cf29a;
+  --good-bg: #0d2214;
+}
+html.fun body {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+html.fun h1, html.fun h2, html.fun h3, html.fun legend {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+html.fun .bg-accent { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tour-active="true"] { animation: none; }
+}

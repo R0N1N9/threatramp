@@ -15,6 +15,13 @@ export const runs = sqliteTable("runs", {
   id: text("id").primaryKey(),
   scenarioId: text("scenario_id").notNull(),
   status: text("status", { enum: ["active", "submitted"] }).notNull().default("active"),
+  /**
+   * Coach mode scaffolds (walkthrough, hints, nudges); Assessment mode doesn't, and is
+   * what counts for phase gates. Chosen per run, like a practice exam vs the real one.
+   */
+  mode: text("mode", { enum: ["coach", "assessment"] }).notNull().default("coach"),
+  /** Index of the next walkthrough step; -1 once dismissed. */
+  tourStep: integer("tour_step").notNull().default(0),
   currentDay: integer("current_day").notNull().default(1),
   /** Where you left off, so Continue drops you back in place. */
   activeTab: text("active_tab").notNull().default("notebook"),
@@ -65,7 +72,33 @@ export const judgments = sqliteTable(
     runId: text("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
     judgmentId: text("judgment_id").notNull(),
     probability: real("probability").notNull(),
+    /**
+     * Confidence is not probability. Probability: how likely the statement is.
+     * Confidence: how much you trust the evidence and reasoning behind that number.
+     */
+    confidence: text("confidence", { enum: ["low", "moderate", "high"] }),
+    basis: text("basis").notNull().default(""),
     updatedAt: text("updated_at").notNull().$defaultFn(now),
   },
   (t) => [primaryKey({ columns: [t.runId, t.judgmentId] })],
 );
+
+/** Small key/value app settings (fun mode, theme). */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
+/** Academy lesson progress. */
+export const lessonProgress = sqliteTable("lesson_progress", {
+  lessonId: text("lesson_id").primaryKey(),
+  status: text("status", { enum: ["started", "completed"] }).notNull().default("started"),
+  /** Index of the section you reached, so a lesson resumes where you stopped. */
+  section: integer("section").notNull().default(0),
+  correct: integer("correct").notNull().default(0),
+  total: integer("total").notNull().default(0),
+  /** JSON: answers keyed by question id. */
+  answers: text("answers").notNull().default("{}"),
+  updatedAt: text("updated_at").notNull().$defaultFn(now),
+  completedAt: text("completed_at"),
+});

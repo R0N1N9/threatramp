@@ -2,28 +2,53 @@
 /**
  * The main analyst workspace: inbox (left), reader + work surface (centre),
  * stakeholders (right). Every change calls a Server Action that saves at once.
+ * In Coach mode a guided walkthrough, hints and nudges sit on top.
  */
-import { useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { endDay, openInject, saveDocument, setActiveTab, setFlag, setJudgment, submitRun } from "@/server/actions";
+import {
+  endDay, logHint, openInject, saveDocument, setActiveTab, setFlag, setJudgment, setTourStep, submitRun,
+} from "@/server/actions";
 import type { Workspace as WorkspaceData } from "@/server/runs";
 import { Inbox } from "./inbox";
 import { BriefView, InjectReader } from "./reader";
 import { StakeholderPane } from "./stakeholders";
 import { DraftProduct, Notebook, SubmitPanel } from "./work-tabs";
+import { InsertTargetProvider } from "./smart-editor";
+import { TourProvider, useTourNotify } from "./tour";
+import { DayTransition } from "./day-transition";
+import { ConfidenceComposer } from "./confidence-composer";
+import type { JudgmentValue } from "./confidence-widget";
 
 export function Workspace({ initial }: { initial: WorkspaceData }) {
+  const runId = initial.run.id;
+  const onStepChange = useCallback((n: number) => void setTourStep(runId, n), [runId]);
+  const inner = <WorkspaceInner initial={initial} />;
+  return (
+    <InsertTargetProvider>
+      {initial.coach && initial.coach.walkthrough.length > 0 ? (
+        <TourProvider steps={initial.coach.walkthrough} initialStep={initial.run.tourStep} day={initial.run.currentDay} onStepChange={onStepChange}>
+          {inner}
+        </TourProvider>
+      ) : inner}
+    </InsertTargetProvider>
+  );
+}
+
+function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
   const router = useRouter();
+  const notify = useTourNotify();
   const runId = initial.run.id;
   const s = initial.scenario;
+  const coach = initial.coach;
   const [injects, setInjects] = useState(initial.injects);
   const [selected, setSelected] = useState<string | null>(initial.run.selectedInjectId);
   const [tab, setTab] = useState(initial.run.activeTab);
-  const [judgments, setJudgments] = useState(initial.judgments);
+  const [judgments, setJudgments] = useState<Record<string, JudgmentValue>>(initial.judgments);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, startEnding] = useTransition();
   const judgeTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -32,12 +57,14 @@ export function Workspace({ initial }: { initial: WorkspaceData }) {
   const date = s.dates.find((d) => d.day === day)?.date;
   const isLastDay = day >= s.lastDay;
   const current = injects.find((i) => i.id === selected) ?? null;
+  const evidence = useMemo(() => injects.map((i) => ({ id: i.id, title: i.title })), [injects]);
 
   const select = (id: string | null) => {
     setSelected(id);
     if (id) {
       setInjects((xs) => xs.map((x) => (x.id === id ? { ...x, read: true } : x)));
       void openInject(runId, id);
+      notify("inject_opened", { inject: id });
     }
   };
   const saveDoc = (key: string, text: string, label: string) => saveDocument(runId, key, text, label);
@@ -45,23 +72,31 @@ export function Workspace({ initial }: { initial: WorkspaceData }) {
     if (!current) return;
     setInjects((xs) => xs.map((x) => (x.id === current.id ? { ...x, flagged, flagNote: note } : x)));
     await setFlag(runId, current.id, flagged, note);
+    if (flagged) notify("inject_flagged", { inject: current.id });
   };
-  const judge = (id: string, p: number) => {
-    setJudgments((j) => ({ ...j, [id]: p }));
+  const judge = (id: string, v: JudgmentValue) => {
+    setJudgments((j) => ({ ...j, [id]: v }));
     // Slider drags fire many events; save the value you settle on.
     clearTimeout(judgeTimers.current[id]);
-    judgeTimers.current[id] = setTimeout(() => void setJudgment(runId, id, p), 300);
+    judgeTimers.current[id] = setTimeout(() => void setJudgment(runId, id, v), 300);
+    notify("judgment_set");
   };
+  const hint = (label: string) => void logHint(runId, label);
 
   return (
     <div className="flex h-full flex-col">
-      {/* Top bar: sim clock, mode, End day */}
+      <DayTransition runId={runId} day={day} date={date} newCount={injects.filter((i) => i.day === day).length} />
+
+      {/* Top bar: sim clock, mode, confidence composer, End day */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-panel px-4 py-2">
         <Link href="/" className="text-sm text-muted hover:text-text">← Home</Link>
         <h1 className="font-semibold">{s.title}</h1>
-        <span className="text-sm text-muted">{s.org.name}</span>
+        <span className="hidden text-sm text-muted lg:inline">{s.org.name}</span>
         <div className="ml-auto flex items-center gap-3">
-          <Badge tone="accent" title="Coach mode (hints) arrives in Milestone 2">Assessment mode</Badge>
+          <Badge tone={coach ? "good" : "accent"} title={coach ? "Hints, walkthrough and nudges are on" : "No hints: this run counts for gates"}>
+            {coach ? "Coach mode" : "Assessment mode"}
+          </Badge>
+          <ConfidenceComposer />
           <span className="text-sm tabular-nums" aria-live="polite">
             Sim day <strong>{day}</strong> of {s.lastDay} · {date}
           </span>
@@ -71,6 +106,7 @@ export function Workspace({ initial }: { initial: WorkspaceData }) {
                 <span className="text-xs text-muted">Release day {day + 1}? You can't go back.</span>
                 <Button size="sm" variant="primary" disabled={ending} onClick={() => startEnding(async () => {
                   await endDay(runId);
+                  notify("day_ended");
                   router.refresh();
                 })}>
                   {ending ? "Advancing…" : "Confirm"}
@@ -78,37 +114,41 @@ export function Workspace({ initial }: { initial: WorkspaceData }) {
                 <Button size="sm" variant="ghost" onClick={() => setConfirmEnd(false)}>Cancel</Button>
               </span>
             ) : (
-              <Button size="sm" onClick={() => setConfirmEnd(true)}>End day {day}</Button>
+              <Button size="sm" data-tour="end-day" onClick={() => setConfirmEnd(true)}>End day {day}</Button>
             ))}
           {isLastDay && <Badge tone="warn">Deliverable due today</Badge>}
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[18rem_minmax(0,1fr)_20rem]">
+      <div className="grid min-h-0 flex-1 grid-cols-[18rem_minmax(0,1fr)_22rem]">
         <div className="min-h-0 border-r border-border bg-panel">
-          <Inbox injects={injects} dates={s.dates} selected={selected} onSelect={select} />
+          <Inbox injects={injects} dates={s.dates} selected={selected} onSelect={select} currentDay={day} />
         </div>
 
         <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section aria-label="Reader" className="min-h-0 overflow-auto border-b border-border">
-            {current ? <InjectReader key={current.id} inject={current} onFlag={flag} /> : <BriefView s={s} />}
+          <section aria-label="Reader" data-tour="reader" className="min-h-0 overflow-auto border-b border-border">
+            {current ? (
+              <InjectReader key={current.id} inject={current} onFlag={flag}
+                hints={coach?.inject_hints[current.id] ?? []} onHint={() => hint(current.title)} />
+            ) : <BriefView s={s} />}
           </section>
-          <Tabs value={tab} onValueChange={(t) => { setTab(t); void setActiveTab(runId, t); }} className="flex min-h-0 flex-col bg-panel">
+          <Tabs value={tab} onValueChange={(t) => { setTab(t); void setActiveTab(runId, t); notify("tab_opened", { tab: t }); }}
+            className="flex min-h-0 flex-col bg-panel" data-tour="work-tabs">
             <TabsList aria-label="Work surface">
               <TabsTrigger value="notebook">Notebook</TabsTrigger>
               <TabsTrigger value="draft">Draft product</TabsTrigger>
               <TabsTrigger value="submit">Judgments and submit</TabsTrigger>
             </TabsList>
             <TabsContent value="notebook" forceMount hidden={tab !== "notebook"}>
-              <Notebook initial={initial.documents.notebook ?? ""} onSave={saveDoc} />
+              <Notebook initial={initial.documents.notebook ?? ""} onSave={saveDoc} evidence={evidence} />
             </TabsContent>
             <TabsContent value="draft" forceMount hidden={tab !== "draft"}>
-              <DraftProduct scenario={s} documents={initial.documents} onSave={saveDoc} />
+              <DraftProduct scenario={s} documents={initial.documents} onSave={saveDoc} evidence={evidence} coach={coach} onHint={hint} />
             </TabsContent>
             <TabsContent value="submit">
               <SubmitPanel scenario={s} judgments={judgments} currentDay={day} onJudge={judge}
                 onSubmit={async () => {
-                  await Promise.all(Object.entries(judgments).map(([id, p]) => setJudgment(runId, id, p)));
+                  await Promise.all(Object.entries(judgments).map(([id, v]) => setJudgment(runId, id, v)));
                   const res = await submitRun(runId);
                   if (res.ok) { router.push(`/run/${runId}/debrief`); return null; }
                   return res.problems;
@@ -118,7 +158,8 @@ export function Workspace({ initial }: { initial: WorkspaceData }) {
         </div>
 
         <div className="min-h-0 border-l border-border bg-panel">
-          <StakeholderPane scenario={s} injects={injects} documents={initial.documents} onSave={saveDoc} onOpen={select} />
+          <StakeholderPane scenario={s} injects={injects} documents={initial.documents} onSave={saveDoc} onOpen={select}
+            evidence={evidence} coach={!!coach} />
         </div>
       </div>
     </div>

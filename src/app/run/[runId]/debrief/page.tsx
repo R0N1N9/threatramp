@@ -4,6 +4,7 @@ import { getDebrief, getRun } from "@/server/runs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SourceBadge } from "@/components/workspace/source-badge";
+import { CountUp, ProbabilityBar, Reveal } from "@/components/debrief/reveal";
 
 export const dynamic = "force-dynamic";
 
@@ -40,16 +41,19 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
       </header>
 
       {/* Calibration headline */}
+      <Reveal delay={0.0}>
       <section aria-labelledby="cal-h" className="grid gap-4 sm:grid-cols-3">
         <h2 id="cal-h" className="sr-only">Calibration</h2>
-        <Stat label="Your mean Brier score" value={d.meanBrier?.toFixed(3) ?? "n/a"}
+        <Stat label="Your mean Brier score" value={d.meanBrier === null ? "n/a" : <CountUp value={d.meanBrier} />}
           note="0 is perfect. 0.25 is what always saying 50% scores. Lower is better." />
-        <Stat label="Evidence-justified target" value={d.targetBrier?.toFixed(3) ?? "n/a"}
+        <Stat label="Evidence-justified target" value={d.targetBrier === null ? "n/a" : <CountUp value={d.targetBrier} />}
           note="What the target probabilities would have scored. Beat this and you were luckier than the evidence allowed." />
         <Stat label="Red herrings caught" value={`${d.herrings.filter((h) => h.status === "caught").length} of ${d.herrings.length}`}
-          note={`${d.herrings.filter((h) => h.status === "fell_for").length} fell for`} />
+          note={`${d.herrings.filter((h) => h.status === "fell_for").length} fell for · ${d.run.mode === "coach" ? `Coach mode, ${d.hintsUsed} hints used` : "Assessment mode"}`} />
       </section>
+      </Reveal>
 
+      <Reveal delay={0.15}>
       <section aria-labelledby="gt-h" className="space-y-3 rounded-lg border border-border bg-panel p-5">
         <h2 id="gt-h" className="text-lg font-semibold">Ground truth</h2>
         <p>{gt.summary}</p>
@@ -68,7 +72,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
           </div>
         )}
       </section>
+      </Reveal>
 
+      <Reveal delay={0.3}>
       <section aria-labelledby="kj-h" className="space-y-3">
         <h2 id="kj-h" className="text-lg font-semibold">Your key judgments against ground truth</h2>
         <div className="overflow-auto rounded-lg border border-border">
@@ -77,6 +83,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
               <tr>
                 <th scope="col" className="px-3 py-2">Statement</th>
                 <th scope="col" className="px-3 py-2">You said</th>
+                <th scope="col" className="px-3 py-2">Your confidence</th>
                 <th scope="col" className="px-3 py-2">Evidence supported</th>
                 <th scope="col" className="px-3 py-2">What happened</th>
                 <th scope="col" className="px-3 py-2">Brier</th>
@@ -91,7 +98,8 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
                     <details className="mt-1 text-xs text-muted"><summary className="cursor-pointer">Why</summary>{s.rationale}</details>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">{pct(s.stated)}<br /><span className="text-xs text-muted">{s.statedWord}</span></td>
-                  <td className="whitespace-nowrap px-3 py-2">{pct(s.target)}<br /><span className="text-xs text-muted">{s.targetWord}</span></td>
+                  <td className="px-3 py-2 text-xs">{s.confidence ? <><span className="capitalize">{s.confidence}</span>{s.basis && <span className="block text-muted">{s.basis}</span>}</> : <span className="text-muted">not set</span>}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{pct(s.target)}<br /><span className="text-xs text-muted">{s.targetWord}</span><div className="mt-1"><ProbabilityBar stated={s.stated} target={s.target} outcome={s.outcome} /></div></td>
                   <td className="px-3 py-2">{s.outcome ? "True" : "False"}</td>
                   <td className="px-3 py-2 tabular-nums">{s.brier.toFixed(3)}</td>
                   <td className="px-3 py-2"><Badge tone={DIRECTION_COPY[s.direction].tone}>{DIRECTION_COPY[s.direction].label}</Badge></td>
@@ -104,7 +112,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
           Calibration compares you with what the evidence supported, not with the outcome. A cross-scenario calibration chart arrives in Milestone 4.
         </p>
       </section>
+      </Reveal>
 
+      <Reveal delay={0.44999999999999996}>
       <section aria-labelledby="rh-h" className="space-y-3">
         <h2 id="rh-h" className="text-lg font-semibold">Red-herring report</h2>
         <ul className="space-y-3">
@@ -125,7 +135,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
           })}
         </ul>
       </section>
+      </Reveal>
 
+      <Reveal delay={0.44999999999999996}>
       <section aria-labelledby="prod-h" className="space-y-3">
         <h2 id="prod-h" className="text-lg font-semibold">Your products</h2>
         {d.parts.map((p) => (
@@ -137,12 +149,16 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
         ))}
         <p className="text-xs text-muted">Rubric grading by a senior-reviewer model, with quoted sentences and rewrites, arrives in Milestone 3.</p>
       </section>
+      </Reveal>
 
+      <Reveal delay={0.44999999999999996}>
       <section aria-labelledby="senior-h" className="space-y-3 rounded-lg border border-border bg-panel p-5">
         <h2 id="senior-h" className="text-lg font-semibold">What a senior analyst would have done</h2>
         <div className="whitespace-pre-wrap text-sm leading-relaxed">{d.scenario.debrief_notes}</div>
       </section>
+      </Reveal>
 
+      <Reveal delay={0.44999999999999996}>
       <section aria-labelledby="tl-h" className="space-y-3">
         <h2 id="tl-h" className="text-lg font-semibold">Your reasoning timeline</h2>
         {[...new Set(d.timeline.map((t) => t.simDay))].map((day) => (
@@ -156,7 +172,9 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
           </div>
         ))}
       </section>
+      </Reveal>
 
+      <Reveal delay={0.44999999999999996}>
       <section aria-labelledby="prov-h" className="space-y-3">
         <h2 id="prov-h" className="text-lg font-semibold">What was real</h2>
         <p className="text-sm text-muted">This scenario retells a real campaign. The victim and its internal traffic are simulated.</p>
@@ -172,6 +190,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
           ))}
         </ul>
       </section>
+      </Reveal>
 
       <div className="flex gap-3">
         <Button asChild variant="primary"><Link href="/">Back to home</Link></Button>
@@ -182,7 +201,7 @@ export default async function DebriefPage({ params }: { params: Promise<{ runId:
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+function Stat({ label, value, note }: { label: string; value: React.ReactNode; note: string }) {
   return (
     <div className="rounded-lg border border-border bg-panel p-4">
       <p className="text-xs text-muted">{label}</p>

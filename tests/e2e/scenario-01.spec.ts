@@ -3,8 +3,9 @@ import { expect, test } from "@playwright/test";
 test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit, debrief", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start scenario" }).click();
+  await page.getByRole("button", { name: /Assessment mode/ }).click();
   await expect(page.getByRole("heading", { name: "Something in the queue" }).first()).toBeVisible();
-  await expect(page.getByText("Sim day", { exact: false })).toContainText("1");
+  await expect(page.getByText(/Sim day 1 of 4/)).toBeVisible();
 
   // Day 1: triage the feed and flag the stale rows.
   await page.getByRole("navigation", { name: "Inbox" }).getByRole("button", { name: /Sector sharing feed/ }).click();
@@ -24,6 +25,7 @@ test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit,
   for (const d of [1, 2, 3]) {
     await page.getByRole("button", { name: `End day ${d}` }).click();
     await page.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("status").filter({ hasText: "Sim day" }).click().catch(() => {}); // dismiss the day card
     await expect(page.getByRole("button", { name: `End day ${d + 1}` }).or(page.getByText("Deliverable due today"))).toBeVisible();
   }
 
@@ -40,11 +42,13 @@ test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit,
     "Targeted, not breached: one password phished, every use of it blocked.\nNo evidence of patient data exposure (high confidence).\nNo credible attribution; fund phishing-resistant MFA.",
   );
   await expect(page.getByText("5 of 5 sentences")).toBeVisible();
+  // The live linter runs in Assessment mode too.
+  await expect(page.getByText(/cites no evidence/).first()).toBeVisible();
 
   // Rate every key judgment.
   await page.getByRole("tab", { name: "Judgments and submit" }).click();
   const ratings = [95, 90, 10, 5, 5, 15, 5];
-  const sliders = page.getByRole("slider");
+  const sliders = page.getByRole("slider", { name: "Probability" });
   await expect(sliders).toHaveCount(ratings.length);
   for (let i = 0; i < ratings.length; i++) await sliders.nth(i).fill(String(ratings[i]));
   await expect(page.getByText("7 of 7 rated")).toBeVisible();
@@ -63,4 +67,35 @@ test("Scenario 1 end to end: brief, injects, flag, End day, write, rate, submit,
   // Home now lists the debrief.
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Open debrief" }).or(page.getByRole("link", { name: "Open debrief" }))).toBeVisible();
+});
+
+test("Coach mode: walkthrough advances when you act, hints are Socratic, nudges catch 'definitely'", async ({ page }) => {
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Start new run" }).first().click();
+  await page.getByRole("button", { name: /Coach mode/ }).click();
+  await page.waitForURL(/\/run\//);
+
+  const coach = page.getByRole("dialog", { name: /You're the CTI desk/ });
+  await expect(coach).toBeVisible();
+  await coach.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { name: "Triage the feed first" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Inbox" }).getByRole("button", { name: /Sector sharing feed/ }).click();
+  await expect(page.getByRole("heading", { name: "Not every row belongs" })).toBeVisible();
+
+  await page.getByRole("button", { name: /^💡 Hint/ }).click();
+  await expect(page.getByText(/Hint 1:.*\?$/)).toBeVisible();
+
+  await page.getByRole("dialog", { name: "Not every row belongs" }).getByRole("button", { name: "Hide" }).click();
+  await page.getByRole("tab", { name: "Draft product" }).click();
+  const box = page.getByRole("textbox", { name: "Finding for the SOC lead" });
+  await box.fill("This is definitely the campaign.");
+  await expect(page.getByRole("note").filter({ hasText: /What's your actual confidence/ })).toBeVisible();
+
+  // Autofill: [ offers evidence, Enter inserts it.
+  await box.press("End");
+  await box.pressSequentially(" See [d1-f");
+  await expect(page.getByRole("option", { name: /d1-feed/ })).toBeVisible();
+  await box.press("Enter");
+  await expect(box).toHaveValue(/\[d1-feed\]/);
 });

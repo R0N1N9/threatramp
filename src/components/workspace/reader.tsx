@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SourceBadge } from "./source-badge";
+import { HintBox } from "./hint";
 import type { PlayerScenario, Workspace } from "@/server/runs";
 
 type Inject = Workspace["injects"][number];
@@ -33,9 +34,12 @@ function FeedTable({ text }: { text: string }) {
   );
 }
 
-export function InjectReader({ inject, onFlag }: {
+export function InjectReader({ inject, onFlag, hints, onHint }: {
   inject: Inject;
   onFlag: (flagged: boolean, note: string) => Promise<void>;
+  /** Coach mode only; empty in Assessment mode. */
+  hints: string[];
+  onHint: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState(inject.flagNote);
@@ -64,6 +68,8 @@ export function InjectReader({ inject, onFlag }: {
           {inject.content}
         </div>
       )}
+
+      <HintBox hints={hints} label={inject.title} onReveal={onHint} />
 
       {/* Flagging is how you call out a red herring. The debrief checks what you flagged. */}
       <div className="rounded border border-border p-3">

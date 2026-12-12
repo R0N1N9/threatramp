@@ -10,7 +10,7 @@ import { z } from "zod";
 import { getScenario } from "@/engine/load-scenarios";
 import { canEndDay, canSubmit } from "@/engine/sim-clock";
 import {
-  createRun, getRun, getWorkspace, lastEvent, logEvent, touchRun, updateEventPayload,
+  createRun, getRun, getWorkspace, lastEvent, logEvent, putSetting, touchRun, updateEventPayload,
   upsertDocument, upsertInjectState, upsertJudgment,
 } from "./runs";
 
@@ -23,8 +23,8 @@ async function activeRun(runId: string) {
   return { run, scenario };
 }
 
-export async function startRun(scenarioId: string) {
-  const id = await createRun(scenarioId);
+export async function startRun(scenarioId: string, mode: "coach" | "assessment" = "coach") {
+  const id = await createRun(scenarioId, z.enum(["coach", "assessment"]).parse(mode));
   redirect(`/run/${id}`);
 }
 
@@ -64,19 +64,43 @@ export async function saveDocument(runId: string, key: string, content: string, 
   }
 }
 
-export async function setJudgment(runId: string, judgmentId: string, probability: number) {
+const JudgmentInput = z.object({
+  probability: z.number().min(0).max(1),
+  confidence: z.enum(["low", "moderate", "high"]).nullable(),
+  basis: z.string().max(500),
+});
+
+export async function setJudgment(runId: string, judgmentId: string, entry: z.input<typeof JudgmentInput>) {
   const { run, scenario } = await activeRun(runId);
   if (!scenario.ground_truth.key_judgments.some((k) => k.id === judgmentId)) throw new Error("Unknown judgment");
-  const p = z.number().min(0).max(1).parse(probability);
-  await upsertJudgment(runId, judgmentId, p);
+  const e = JudgmentInput.parse(entry);
+  await upsertJudgment(runId, judgmentId, e);
   await touchRun(runId);
+  const payload = { judgmentId, probability: e.probability, confidence: e.confidence };
   const prev = await lastEvent(runId, "judgment_set");
   const prevPayload = prev ? (JSON.parse(prev.payload) as { judgmentId?: string }) : null;
   if (prev && prevPayload?.judgmentId === judgmentId && Date.now() - Date.parse(prev.createdAt) < 60_000) {
-    await updateEventPayload(prev.id, { judgmentId, probability: p });
+    await updateEventPayload(prev.id, payload);
   } else {
-    await logEvent(runId, run.currentDay, "judgment_set", { judgmentId, probability: p });
+    await logEvent(runId, run.currentDay, "judgment_set", payload);
   }
+}
+
+/** Coach mode: remember the walkthrough position (-1 = dismissed). */
+export async function setTourStep(runId: string, step: number) {
+  await activeRun(runId);
+  await touchRun(runId, { tourStep: z.number().int().min(-1).parse(step) });
+}
+
+/** Hints are logged so the debrief can show how much scaffolding you used. */
+export async function logHint(runId: string, label: string) {
+  const { run } = await activeRun(runId);
+  await logEvent(runId, run.currentDay, "hint_viewed", { label: z.string().max(200).parse(label) });
+}
+
+export async function updateSetting(key: "funMode" | "achievements", value: boolean) {
+  await putSetting(z.enum(["funMode", "achievements"]).parse(key), z.boolean().parse(value));
+  revalidatePath("/", "layout");
 }
 
 export async function setActiveTab(runId: string, tab: string) {

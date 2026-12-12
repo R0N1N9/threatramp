@@ -1,25 +1,26 @@
 "use client";
 import { useState } from "react";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { SaveIndicator, useAutosave } from "./use-autosave";
+import { SmartEditor, type EvidenceOption } from "./smart-editor";
 import type { PlayerScenario, Workspace } from "@/server/runs";
 
 type Inject = Workspace["injects"][number];
 
-export function StakeholderPane({ scenario, injects, documents, onSave, onOpen }: {
+export function StakeholderPane({ scenario, injects, documents, onSave, onOpen, evidence, coach }: {
   scenario: PlayerScenario;
   injects: Inject[];
   documents: Record<string, string>;
   onSave: (key: string, text: string, label: string) => Promise<void>;
   onOpen: (injectId: string) => void;
+  evidence: EvidenceOption[];
+  coach: boolean;
 }) {
   const [active, setActive] = useState(scenario.stakeholders[0]?.id ?? "");
   const person = scenario.stakeholders.find((p) => p.id === active);
   const mail = injects.filter((i) => i.type === "email" && i.from === active).sort((a, b) => a.received.localeCompare(b.received));
 
   return (
-    <aside aria-label="Stakeholders" className="flex h-full flex-col">
+    <aside aria-label="Stakeholders" data-tour="stakeholders" className="flex h-full flex-col">
       <div className="border-b border-border px-3 py-2">
         <h2 className="text-sm font-semibold">Stakeholders</h2>
         <div role="tablist" aria-label="Stakeholder" className="mt-2 flex flex-wrap gap-1">
@@ -49,27 +50,24 @@ export function StakeholderPane({ scenario, injects, documents, onSave, onOpen }
               </li>
             ))}
           </ul>
-          <ReplyBox key={person.id} id={person.id} name={person.name} initial={documents[`reply:${person.id}`] ?? ""} onSave={onSave} />
+          <div className="border-t border-border p-3">
+            <SmartEditor
+              key={person.id}
+              id={`reply-${person.id}`}
+              label={`Your reply to ${person.name.split(" ")[0]}`}
+              initial={documents[`reply:${person.id}`] ?? ""}
+              evidence={evidence}
+              coach={coach}
+              rows={5}
+              lintOptions={{ evidenceIds: evidence.map((e) => e.id) }}
+              placeholder="Answer the question they asked. Lead with it."
+              onSave={(v) => onSave(`reply:${person.id}`, v, `reply to ${person.name}`)}
+            />
+            <p className="mt-1 text-xs text-muted">Stakeholders reply in character from Milestone 4. Your replies are saved for the debrief.</p>
+          </div>
         </div>
       )}
     </aside>
   );
 }
 
-function ReplyBox({ id, name, initial, onSave }: {
-  id: string; name: string; initial: string;
-  onSave: (key: string, text: string, label: string) => Promise<void>;
-}) {
-  const a = useAutosave(initial, (v) => onSave(`reply:${id}`, v, `reply to ${name}`));
-  return (
-    <div className="border-t border-border p-3">
-      <div className="mb-1 flex items-center justify-between">
-        <label htmlFor={`reply-${id}`} className="text-xs font-medium">Your reply to {name.split(" ")[0]}</label>
-        <SaveIndicator status={a.status} />
-      </div>
-      <Textarea id={`reply-${id}`} rows={5} value={a.value} onChange={(e) => a.onChange(e.target.value)} onBlur={a.flush}
-        placeholder="Answer the question they asked. Lead with it." />
-      <p className="mt-1 text-xs text-muted">Stakeholders reply in character from Milestone 3. For now your replies are saved for the debrief.</p>
-    </div>
-  );
-}

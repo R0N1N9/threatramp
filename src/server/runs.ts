@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "./db/client";
-import { documents, events, injectState, judgments, runs } from "./db/schema";
+import { documents, events, injectState, judgments, runs, settings } from "./db/schema";
 import { getScenario, getScenarios } from "@/engine/load-scenarios";
 import type { Scenario } from "@/engine/scenario-schema";
 import { visibleInjects, type VisibleInject } from "@/engine/sim-clock";
@@ -67,12 +67,12 @@ export async function touchRun(runId: string, patch: Partial<Omit<Run, "id">> = 
   await db.update(runs).set({ ...patch, updatedAt: new Date().toISOString() }).where(eq(runs.id, runId));
 }
 
-export async function createRun(scenarioId: string): Promise<string> {
+export async function createRun(scenarioId: string, mode: "coach" | "assessment"): Promise<string> {
   if (!getScenario(scenarioId)) throw new Error(`Unknown scenario ${scenarioId}`);
   const db = await getDb();
   const id = randomUUID();
-  await db.insert(runs).values({ id, scenarioId });
-  await logEvent(id, 1, "run_started", { scenarioId });
+  await db.insert(runs).values({ id, scenarioId, mode });
+  await logEvent(id, 1, "run_started", { scenarioId, mode });
   return id;
 }
 
@@ -119,8 +119,18 @@ export async function getWorkspace(runId: string) {
       flagNote: stateById.get(i.id)?.flagNote ?? "",
     })),
     documents: Object.fromEntries(docs.map((d) => [d.key, d.content])) as Record<string, string>,
-    judgments: Object.fromEntries(js.map((j) => [j.judgmentId, j.probability])) as Record<string, number>,
+    judgments: Object.fromEntries(
+      js.map((j) => [j.judgmentId, { probability: j.probability, confidence: j.confidence, basis: j.basis }]),
+    ) as Record<string, JudgmentEntry>,
+    /** Coach scaffolding is only sent in Coach mode. */
+    coach: run.mode === "coach" ? scenario.coach : null,
   };
+}
+
+export interface JudgmentEntry {
+  probability: number;
+  confidence: "low" | "moderate" | "high" | null;
+  basis: string;
 }
 export type Workspace = NonNullable<Awaited<ReturnType<typeof getWorkspace>>>;
 
@@ -141,13 +151,37 @@ export async function upsertDocument(runId: string, key: string, content: string
     .onConflictDoUpdate({ target: [documents.runId, documents.key], set: { content, updatedAt } });
 }
 
-export async function upsertJudgment(runId: string, judgmentId: string, probability: number) {
+export async function upsertJudgment(runId: string, judgmentId: string, entry: JudgmentEntry) {
   const db = await getDb();
   const updatedAt = new Date().toISOString();
+  const values = { probability: entry.probability, confidence: entry.confidence, basis: entry.basis, updatedAt };
   await db
     .insert(judgments)
-    .values({ runId, judgmentId, probability, updatedAt })
-    .onConflictDoUpdate({ target: [judgments.runId, judgments.judgmentId], set: { probability, updatedAt } });
+    .values({ runId, judgmentId, ...values })
+    .onConflictDoUpdate({ target: [judgments.runId, judgments.judgmentId], set: values });
+}
+
+/* ------------------------------------------------------------------ */
+/* Settings                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface AppSettings {
+  /** Ops-room look and extra motion. */
+  funMode: boolean;
+  /** XP, badges and achievements; only meaningful in fun mode. Off by default. */
+  achievements: boolean;
+}
+
+export async function getSettings(): Promise<AppSettings> {
+  const db = await getDb();
+  const rows = await db.select().from(settings);
+  const m = new Map(rows.map((r) => [r.key, r.value]));
+  return { funMode: m.get("funMode") === "true", achievements: m.get("achievements") === "true" };
+}
+
+export async function putSetting(key: keyof AppSettings, value: boolean) {
+  const db = await getDb();
+  await db.insert(settings).values({ key, value: String(value) }).onConflictDoUpdate({ target: settings.key, set: { value: String(value) } });
 }
 
 /** Most recent event of a type for a run; used to coalesce noisy autosave events. */
@@ -187,7 +221,9 @@ function describeEvent(type: string, p: Record<string, unknown>, s: Scenario): s
     case "inject_opened": return `Opened "${injectTitle(p.injectId)}".`;
     case "inject_flagged": return `Flagged "${injectTitle(p.injectId)}" as suspect${p.note ? `: ${String(p.note)}` : "."}`;
     case "inject_unflagged": return `Removed the flag on "${injectTitle(p.injectId)}".`;
-    case "judgment_set": return `Rated "${kj(p.judgmentId)}" at ${Math.round(Number(p.probability) * 100)}%.`;
+    case "judgment_set":
+      return `Rated "${kj(p.judgmentId)}" at ${Math.round(Number(p.probability) * 100)}%${p.confidence ? `, ${String(p.confidence)} confidence` : ""}.`;
+    case "hint_viewed": return `Asked for a hint on ${String(p.label)}.`;
     case "document_saved": return `Edited ${String(p.label)} (${String(p.chars)} characters).`;
     case "day_ended": return `Ended sim day ${String(p.from)}.`;
     case "submitted": return "Submitted the deliverable.";
@@ -209,6 +245,7 @@ export async function getDebrief(runId: string) {
   ]);
 
   const stated = Object.fromEntries(js.map((j) => [j.judgmentId, j.probability])) as Record<string, number>;
+  const conf = new Map(js.map((j) => [j.judgmentId, { confidence: j.confidence, basis: j.basis }]));
   const scores: JudgmentScore[] = s.ground_truth.key_judgments
     .filter((k) => stated[k.id] !== undefined)
     .map((k) => scoreJudgment(k, stated[k.id]!));
@@ -230,7 +267,8 @@ export async function getDebrief(runId: string) {
     run,
     scenario: s,
     parts,
-    scores: scores.map((sc) => ({ ...sc, rationale: kjById.get(sc.id)?.rationale ?? "" })),
+    scores: scores.map((sc) => ({ ...sc, rationale: kjById.get(sc.id)?.rationale ?? "", ...conf.get(sc.id) })),
+    hintsUsed: evs.filter((e) => e.type === "hint_viewed").length,
     meanBrier: meanBrier(scores.map((x) => ({ probability: x.stated, outcome: x.outcome }))),
     targetBrier: meanBrier(scores.map((x) => ({ probability: x.target, outcome: x.outcome }))),
     herrings,
