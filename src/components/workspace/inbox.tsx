@@ -1,0 +1,100 @@
+"use client";
+import { useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+import { SourceBadge } from "./source-badge";
+import type { Workspace } from "@/server/runs";
+
+type Inject = Workspace["injects"][number];
+
+const TYPE_LABEL: Record<string, string> = {
+  vendor_report: "Vendor report", ioc_feed: "IOC feed", soc_alert: "SOC alert",
+  darkweb: "Dark web", email: "Email", news: "News",
+};
+
+export function Inbox({ injects, dates, selected, onSelect }: {
+  injects: Inject[];
+  dates: { day: number; date: string }[];
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+}) {
+  const [filter, setFilter] = useState<string | null>(null);
+  const types = useMemo(() => [...new Set(injects.map((i) => i.type))], [injects]);
+  const shown = filter ? injects.filter((i) => i.type === filter) : injects;
+  const days = [...new Set(shown.map((i) => i.day))];
+  const unread = injects.filter((i) => !i.read).length;
+
+  return (
+    <nav aria-label="Inbox" className="flex h-full flex-col">
+      <div className="border-b border-border px-3 py-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Inbox</h2>
+          <span className="text-xs text-muted">{unread} unread</span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Filter by source type">
+          <FilterChip active={filter === null} onClick={() => setFilter(null)}>All</FilterChip>
+          {types.map((t) => (
+            <FilterChip key={t} active={filter === t} onClick={() => setFilter(filter === t ? null : t)}>
+              {TYPE_LABEL[t] ?? t}
+            </FilterChip>
+          ))}
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <button
+          onClick={() => onSelect(null)}
+          aria-current={selected === null ? "true" : undefined}
+          className={cn("block w-full border-b border-border px-3 py-2 text-left text-sm cursor-pointer hover:bg-panel-2", selected === null && "bg-panel-2")}
+        >
+          <span className="font-medium">Scenario brief</span>
+          <span className="block text-xs text-muted">Organisation, stakeholders, PIRs</span>
+        </button>
+        {days.map((d) => (
+          <section key={d} aria-label={`Sim day ${d}`}>
+            <h3 className="sticky top-0 bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+              Day {d} · {dates.find((x) => x.day === d)?.date}
+            </h3>
+            <ul>
+              {shown.filter((i) => i.day === d).map((i) => (
+                <li key={i.id}>
+                  <button
+                    onClick={() => onSelect(i.id)}
+                    aria-current={selected === i.id ? "true" : undefined}
+                    className={cn(
+                      "flex w-full gap-2 border-b border-border px-3 py-2 text-left cursor-pointer hover:bg-panel-2",
+                      selected === i.id && "bg-panel-2",
+                    )}
+                  >
+                    <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", i.read ? "bg-transparent" : "bg-accent")} />
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block truncate text-sm", !i.read && "font-semibold")}>
+                        {!i.read && <span className="sr-only">Unread: </span>}
+                        {i.title}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                        <span>{TYPE_LABEL[i.type]}</span>
+                        <SourceBadge reliability={i.source.reliability} credibility={i.source.credibility} />
+                        {i.flagged && <span className="text-warn">⚑ flagged</span>}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn("rounded border px-2 py-0.5 text-xs cursor-pointer", active ? "border-accent text-accent" : "border-border text-muted hover:text-text")}
+    >
+      {children}
+    </button>
+  );
+}
