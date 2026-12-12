@@ -32,7 +32,7 @@ a design choice.
 
 ## Non-goals
 
-No multiplayer, auth or cloud deployment. No real threat data, company names or IOCs. No points, streaks or badges:
+No multiplayer, auth or cloud deployment. No real company names or real IOCs; real reference data is allowed (see Data policy). No points, streaks or badges:
 progress is shown as skill and calibration. No live web scraping: injects come from scenario files.
 
 ## Core loop
@@ -93,9 +93,13 @@ debrief_notes: "What a senior analyst would have done, step by step."
 Pending decision (see plan): each key judgment may also carry `outcome: true|false` so Brier is scored against
 what happened and `true_probability` is shown as the evidence-justified target.
 
-**Data safety:** all scenario data is fictional and safe to publish. `.example` domains only; IPs only from
-192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24; invented hashes, companies and actors. Real ATT&CK / ATLAS
-technique IDs are fine.
+**Data policy (decided 2026-12-12: real references, invented incidents).** Realism is a top priority.
+- Real: ATT&CK / ATLAS technique IDs, CVEs with KEV status and EPSS, real malware and tool families as context,
+  real report / feed / alert formats (vendor report layout, MISP/STIX-style CSV, EDR JSON), Admiralty ratings.
+- Invented: victim orgs, the actor behind each incident, domains (`.example` only), IPs (only 192.0.2.0/24,
+  198.51.100.0/24, 203.0.113.0/24), hashes.
+- Never make a real named group the ground-truth actor of an invented incident (teaches false attribution).
+  Real groups may appear only as claims the player must weigh (dark-web chatter, vendor speculation).
 
 ## Scoring and feedback
 
