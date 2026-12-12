@@ -37,3 +37,11 @@ A lesson has `tier` (1 Analyst, 2 Senior, 3 Lead, 4 Principal), `order`, `minute
 `quiz` (exactly one correct choice, every choice has a `why`), `calibrate` (true/false statements scored with Brier)
 and `rewrite` (`must_clear` lists linter rules; the unit tests check the model answer clears them and the original
 fails at least one). Adding a lesson never needs code changes.
+
+## ACH set-up (optional `analysis` block)
+
+Scenarios that train structured analysis add `analysis`: a `question`, 2-6 `hypotheses` (`h1`..., label,
+description), the `answer` (the hypothesis published reporting supports) and a `reference` matrix: for key
+injects, a senior's rating against each hypothesis (`CC C N I II NA`) with a one-line `note`. The question and
+hypotheses are shown to the player; the answer and reference stay server-side until the debrief, which compares
+the player's matrix with them. A unit test checks that the reference matrix ranks the answer least inconsistent.

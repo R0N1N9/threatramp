@@ -67,7 +67,7 @@ function AnalysisBody({ scenario, analysis: a, onChange, injectTitle, coach, exp
   const scores = scoreHypotheses(a);
   const anyRated = scores.some((s) => s.rated > 0);
   // A leader only exists when one hypothesis is strictly less inconsistent than the rest.
-  const leader = anyRated && scores[0] && (scores.length < 2 || scores[0].inconsistency < scores[1]!.inconsistency) ? scores[0] : undefined;
+  const leader = anyRated && scores[0] && scores[0].rated > 0 && (scores.length < 2 || scores[0].inconsistency < scores[1]!.inconsistency) ? scores[0] : undefined;
   const sensitive = new Set(anyRated ? sensitiveItems(a) : []);
   const diag = new Map(a.evidence.map((e) => [e.id, isDiagnostic(a, e.id)]));
   const nonDiag = [...diag.values()].filter((d) => d === false).length;
@@ -203,8 +203,8 @@ function AnalysisBody({ scenario, analysis: a, onChange, injectTitle, coach, exp
                           );
                         })}
                         <td className="whitespace-nowrap px-2 py-1.5 text-right">
-                          {d === true && <span className="font-mono text-xs text-accent" title="Reads differently across hypotheses: this helps you choose.">◆ diag</span>}
-                          {d === false && <span className="font-mono text-xs text-muted" title="Fits every hypothesis the same way: it can't help you choose.">○ non-diag</span>}
+                          {d === true && <span className="font-mono text-xs text-accent" title="Counts against some hypotheses more than others: this helps you choose.">◆ diag</span>}
+                          {d === false && <span className="font-mono text-xs text-muted" title="Nothing here counts against one hypothesis more than another: it can't help you choose.">○ non-diag</span>}
                           <button className="ml-2 text-muted hover:text-bad cursor-pointer" aria-label={`Remove evidence ${e.id}`} onClick={() => removeEvidence(e.id)}>
                             <Trash2 className="inline h-3.5 w-3.5" />
                           </button>

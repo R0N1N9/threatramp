@@ -33,6 +33,11 @@ export default async function Home() {
         <p className="mt-3 font-mono text-sm text-muted">
           judgment under uncertainty, one inject at a time. <span className="text-text">feed analyst</span> → <span className="text-text">principal</span>.
         </p>
+        {runs.length === 0 && (
+          <Link href="/primer" className="mt-4 inline-block border border-dashed border-accent/60 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-accent hover:bg-accent/10">
+            New here? Read the 60-second primer
+          </Link>
+        )}
       </header>
 
       {/* Principle 1: one obvious Continue button. */}

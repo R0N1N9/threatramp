@@ -15,6 +15,7 @@ import {
 } from "@/server/actions";
 import { type Analysis, type Weight, nextId } from "@/engine/ach";
 import { AnalysisPanel } from "./analysis";
+import { ObjectivesButton, type Objective } from "./objectives";
 import type { Workspace as WorkspaceData } from "@/server/runs";
 import { Inbox } from "./inbox";
 import { BriefView, InjectReader } from "./reader";
@@ -71,7 +72,13 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
       notify("inject_opened", { inject: id });
     }
   };
-  const saveDoc = (key: string, text: string, label: string) => saveDocument(runId, key, text, label);
+  const [drafted, setDrafted] = useState<Set<string>>(
+    () => new Set(Object.entries(initial.documents).filter(([, v]) => v.trim()).map(([k]) => k)),
+  );
+  const saveDoc = (key: string, text: string, label: string) => {
+    setDrafted((d) => { const n = new Set(d); if (text.trim()) n.add(key); else n.delete(key); return n; });
+    return saveDocument(runId, key, text, label);
+  };
   const flag = async (flagged: boolean, note: string) => {
     if (!current) return;
     setInjects((xs) => xs.map((x) => (x.id === current.id ? { ...x, flagged, flagNote: note } : x)));
@@ -86,6 +93,24 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
     notify("judgment_set");
   };
   const hint = (label: string) => void logHint(runId, label);
+
+  const today = injects.filter((i) => i.day === day);
+  const rateable = analysis.evidence.length * analysis.hypotheses.length;
+  const ratedCells = analysis.evidence.reduce((n, e) => n + Object.keys(analysis.cells[e.id] ?? {}).length, 0);
+  const partsDone = s.deliverable.parts.filter((p) => drafted.has(`part:${p.id}`)).length;
+  const kjDone = s.judgmentStatements.filter((k) => judgments[k.id] !== undefined).length;
+  const objectives: Objective[] = [
+    { id: "read", label: `Read today's injects`, done: today.every((i) => i.read), detail: `${today.filter((i) => i.read).length}/${today.length}` },
+    ...(s.analysis
+      ? [
+          { id: "pin", label: "Pin key evidence to the board", done: analysis.evidence.length >= 3, detail: `${analysis.evidence.length}/3+` },
+          { id: "rate", label: "Rate every item against every hypothesis", done: rateable > 0 && ratedCells >= rateable, detail: `${ratedCells}/${rateable}` },
+        ]
+      : []),
+    { id: "draft", label: "Draft every part of the deliverable", done: partsDone === s.deliverable.parts.length, detail: `${partsDone}/${s.deliverable.parts.length}` },
+    { id: "judge", label: "Rate every key judgment", done: kjDone === s.judgmentStatements.length, detail: `${kjDone}/${s.judgmentStatements.length}` },
+    { id: "submit", label: `Submit on day ${s.deliverable.dueDay}`, done: false },
+  ];
   const changeAnalysis = (next: Analysis) => {
     setAnalysis(next);
     // Typing in a cell or a label fires often; save once the edits settle.
@@ -117,6 +142,7 @@ function WorkspaceInner({ initial }: { initial: WorkspaceData }) {
           <Badge tone={coach ? "good" : "accent"} title={coach ? "Hints, walkthrough and nudges are on" : "No hints: this run counts for gates"}>
             {coach ? "Coach mode" : "Assessment mode"}
           </Badge>
+          <ObjectivesButton objectives={objectives} />
           <ConfidenceComposer />
           <span className="text-sm tabular-nums" aria-live="polite">
             Sim day <strong>{day}</strong> of {s.lastDay} · {date}

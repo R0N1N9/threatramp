@@ -116,10 +116,12 @@ Authoring guide: `scenarios/README.md`. Key fields beyond the original brief:
 ## Milestones (stop after each for the user's go-ahead; order revised 2026-12-12)
 
 1. Done: engine and Scenario 1 playable end to end in mock mode.
-2. Learn and judge: Academy tiers 1-2 (Analyst, Senior), guided walkthrough of Scenario 1, rule-based Socratic
+2. Done: Learn and judge: Academy tiers 1-2 (Analyst, Senior), guided walkthrough of Scenario 1, rule-based Socratic
    hints and nudges, draft autofill (evidence links, ATT&CK, templates), confidence widget, analytic-standards
    linter, Coach/Assessment modes, motion pass, fun-mode toggle.
-3. Analyse: evidence board, ACH matrix, Academy tier 3 (attribution), Scenario 2 (ACH).
+3. Done: Analyse: evidence board, ACH matrix, Academy tier 3 (attribution), Scenario 2 (ACH), plus a
+   restyle after the user's own trainer (github.com/R0N1N9/rootkit: themes, mono labels, tags; keep ThreatRamp's
+   layout), a 60-second primer, a glossary and a workspace objectives list.
 4. Live AI: personas, LLM grader, AI coach hints, prompt-injection test scenario.
 5. Progress and portfolio: career map junior to principal, calibration chart, gates, Markdown export,
    optional XP/badges in fun mode (off by default), Academy tier 4 (Principal).

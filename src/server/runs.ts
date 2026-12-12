@@ -330,7 +330,7 @@ function achDebrief(s: Scenario, a: Analysis) {
     analysis: a,
     ranking,
     // Ties mean the matrix didn't separate the hypotheses: no leader.
-    leader: rated && ranking[0] && (!ranking[1] || ranking[0].inconsistency < ranking[1].inconsistency) ? ranking[0] : null,
+    leader: rated && ranking[0] && ranking[0].rated > 0 && (!ranking[1] || ranking[0].inconsistency < ranking[1].inconsistency) ? ranking[0] : null,
     answer,
     comparison,
   };

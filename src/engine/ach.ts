@@ -90,14 +90,18 @@ export function scoreHypotheses(a: Analysis): HypothesisScore[] {
 }
 
 /**
- * An item is diagnostic when it reads differently across hypotheses. Items rated the same
- * way against every hypothesis don't help you choose (Heuer step 3: drop or discount them).
- * Returns null until the item is rated against at least two hypotheses.
+ * An item is diagnostic when it counts AGAINST some hypotheses more than others. Since only
+ * inconsistency is scored, an item that is consistent or neutral with everything can't move the
+ * ranking (Heuer step 3: drop or discount it). Returns null until rated against two hypotheses.
  */
+function diagnosticOf(ratings: (Rating | undefined)[]): boolean | null {
+  const scored = ratings.filter((r): r is Rating => r !== undefined && r !== "NA");
+  if (scored.length < 2) return null;
+  return new Set(scored.map((r) => INCONSISTENCY[r])).size > 1;
+}
+
 export function isDiagnostic(a: Analysis, evidenceId: string): boolean | null {
-  const dirs = a.hypotheses.map((h) => direction(a.cells[evidenceId]?.[h.id])).filter((d) => d !== null);
-  if (dirs.length < 2) return null;
-  return new Set(dirs).size > 1;
+  return diagnosticOf(a.hypotheses.map((h) => a.cells[evidenceId]?.[h.id]));
 }
 
 /**
@@ -162,7 +166,6 @@ export function compareToReference(a: Analysis, reference: ReferenceRow[]): Refe
       compared++;
       if (mine.includes(theirs)) agreed++;
     }
-    const dirs = new Set(Object.values(row.ratings).map(direction).filter((d) => d !== null));
-    return { inject: row.inject, note: row.note, onBoard: items.length > 0, agreed, compared, diagnostic: dirs.size > 1 };
+    return { inject: row.inject, note: row.note, onBoard: items.length > 0, agreed, compared, diagnostic: diagnosticOf(Object.values(row.ratings)) === true };
   });
 }
